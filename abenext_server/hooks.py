@@ -10,6 +10,8 @@ app_license = "mit"
 
 # required_apps = []
 required_apps = ["erpnext"]
+scheduler_events = {"daily": ["abenext_server.billing.daily"]}
+doc_events = {"Payment Entry": {"on_submit": "abenext_server.billing.on_payment"}}
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
 # 	{

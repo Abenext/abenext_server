@@ -14,6 +14,12 @@
   "plan",
   "valid_till",
   "modules",
+  "section_billing",
+  "subscription",
+  "column_break_billing",
+  "grace_days",
+  "billing_email",
+  "last_reminder",
   "section_usage",
   "monthly_line_limit",
   "usage_month",
@@ -83,6 +89,43 @@
    "label": "Modules"
   },
   {
+   "fieldname": "section_billing",
+   "fieldtype": "Section Break",
+   "label": "Billing"
+  },
+  {
+   "description": "When an invoice from this subscription is fully paid, Valid Till moves to the end of that invoice's period.",
+   "fieldname": "subscription",
+   "fieldtype": "Link",
+   "label": "Subscription",
+   "options": "Subscription"
+  },
+  {
+   "fieldname": "column_break_billing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "10",
+   "description": "Days after Valid Till before AI features pause.",
+   "fieldname": "grace_days",
+   "fieldtype": "Int",
+   "label": "Grace Days"
+  },
+  {
+   "description": "Reminders go here. If empty, the customer's primary email is used.",
+   "fieldname": "billing_email",
+   "fieldtype": "Data",
+   "label": "Billing Email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "last_reminder",
+   "fieldtype": "Data",
+   "label": "Last Reminder",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "section_usage",
    "fieldtype": "Section Break",
    "label": "Usage"
@@ -109,7 +152,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-27 03:00:00.000000",
+ "modified": "2026-10-27 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Licenses",
  "name": "AI License",

@@ -14,7 +14,7 @@ import time
 import frappe
 from frappe.utils import getdate, nowdate
 
-from abenext_server import ai_provider
+from abenext_server import ai_provider, bank_suggest
 from abenext_server.licenses.doctype.ai_license.ai_license import normalize_site
 
 MAX_AGE_SECONDS = 300
@@ -24,13 +24,15 @@ REQUESTS_PER_MINUTE = 60
 TASKS = {
 	"ping": None,
 	"ai.ping": None,
+	"bank.suggest": "bank_rec",
 }
 
 
 class Refused(Exception):
-	def __init__(self, message, status=403):
+	def __init__(self, message, status=403, license_doc=None):
 		super().__init__(message)
 		self.status = status
+		self.license_doc = license_doc
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
@@ -46,9 +48,13 @@ def process():
 		_log(license_doc, task, "Success", units, usage)
 		return {"ok": True, "result": result, "license": _license_info(license_doc)}
 	except Refused as exc:
+		license_doc = license_doc or exc.license_doc
 		frappe.local.response.http_status_code = exc.status
 		_log(license_doc, task, "Refused", note=str(exc))
-		return {"ok": False, "error": str(exc)}
+		reply = {"ok": False, "error": str(exc)}
+		if license_doc and exc.status in (402, 403):
+			reply["license"] = _license_info(license_doc)
+		return reply
 	except ai_provider.ProviderError as exc:
 		frappe.local.response.http_status_code = 502
 		_log(license_doc, task, "Failed", note=str(exc))
@@ -87,24 +93,24 @@ def _verify(raw):
 	frappe.cache().set_value(cache_key, 1, expires_in_sec=MAX_AGE_SECONDS * 2)
 
 	if normalize_site(body.get("site_url")) != license_doc.site_url:
-		raise Refused("This license is not issued for %s." % normalize_site(body.get("site_url")), 403)
+		raise Refused("This license is not issued for %s." % normalize_site(body.get("site_url")), 403, license_doc)
 	if license_doc.status == "Suspended":
-		raise Refused("AI features are paused: the subscription needs attention.", 402)
+		raise Refused("AI features are paused: the subscription needs attention.", 402, license_doc)
 	if license_doc.valid_till and getdate(license_doc.valid_till) < getdate(nowdate()) and license_doc.status != "Grace":
-		raise Refused("The license has expired.", 402)
+		raise Refused("The license has expired.", 402, license_doc)
 
 	task = body.get("task")
 	if task not in TASKS:
 		raise Refused("Unknown task.", 400)
 	module = TASKS[task]
 	if module and module not in _modules(license_doc):
-		raise Refused("The %s module is not included in this license." % module, 403)
+		raise Refused("The %s module is not included in this license." % module, 403, license_doc)
 
 	minute_key = "abenext_rate:%s:%s" % (license_id, int(time.time() // 60))
 	count = frappe.cache().incrby(minute_key, 1)
 	frappe.cache().expire(minute_key, 120)
 	if count > REQUESTS_PER_MINUTE:
-		raise Refused("Too many requests. Try again in a minute.", 429)
+		raise Refused("Too many requests. Try again in a minute.", 429, license_doc)
 	return license_doc, body
 
 
@@ -119,7 +125,18 @@ def _run(task, payload, license_doc):
 			"license_id": license_doc.name, "status": license_doc.status,
 			"valid_till": str(license_doc.valid_till or ""), "ai": "working (%s)" % usage.get("model") if ok else "unexpected answer",
 		}, 0, usage
+	if task == "bank.suggest":
+		_check_quota(license_doc, len((payload.get("lines") or [])[:bank_suggest.MAX_LINES]))
+		return bank_suggest.suggest(payload)
 	raise Refused("Unknown task.", 400)
+
+
+def _check_quota(license_doc, units):
+	month = nowdate()[:7]
+	used = license_doc.usage_this_month if license_doc.usage_month == month else 0
+	limit = license_doc.monthly_line_limit or 0
+	if limit and used + units > limit:
+		raise Refused("Monthly limit of %s lines reached. Upgrade the plan to continue." % limit, 402)
 
 
 def _modules(license_doc):
@@ -135,9 +152,6 @@ def _count_usage(license_doc, units):
 		return
 	month = nowdate()[:7]
 	used = license_doc.usage_this_month if license_doc.usage_month == month else 0
-	limit = license_doc.monthly_line_limit or 0
-	if limit and used + units > limit:
-		raise Refused("Monthly limit of %s lines reached. Upgrade the plan to continue." % limit, 402)
 	frappe.db.set_value("AI License", license_doc.name, {"usage_month": month, "usage_this_month": used + units}, update_modified=False)
 
 

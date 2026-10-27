@@ -3,7 +3,7 @@
 
 Key and model come from this site's config:
   bench --site <site> set-config gemini_api_key "..."
-  bench --site <site> set-config gemini_model "gemini-3.8-flash"   (optional)
+  bench --site <site> set-config gemini_model "gemini-3.5-flash-lite"   (optional)
 """
 
 import json
@@ -12,7 +12,7 @@ import time
 import frappe
 import requests
 
-DEFAULT_MODEL = "gemini-3.8-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 TIMEOUT = (15, 100)
 
@@ -46,15 +46,21 @@ def generate_json(prompt, max_output_tokens=2048):
 	}
 
 	started = time.time()
-	try:
-		response = requests.post(URL.format(model=model), json=body, timeout=TIMEOUT,
-			headers={"x-goog-api-key": key, "Content-Type": "application/json"})
-	except requests.Timeout as exc:
-		_log("AI provider timeout", "After %.1f s: %r" % (time.time() - started, exc))
-		raise ProviderError("The AI provider took too long to answer.")
-	except requests.RequestException as exc:
-		_log("AI provider unreachable", "After %.1f s: %r" % (time.time() - started, exc))
-		raise ProviderError("The AI provider could not be reached from the server. See the server's Error Log.")
+	for attempt in (1, 2):
+		try:
+			response = requests.post(URL.format(model=model), json=body, timeout=TIMEOUT,
+				headers={"x-goog-api-key": key, "Content-Type": "application/json"})
+		except requests.Timeout as exc:
+			_log("AI provider timeout", "After %.1f s: %r" % (time.time() - started, exc))
+			raise ProviderError("The AI provider took too long to answer.")
+		except requests.RequestException as exc:
+			_log("AI provider unreachable", "After %.1f s: %r" % (time.time() - started, exc))
+			raise ProviderError("The AI provider could not be reached from the server. See the server's Error Log.")
+		# The provider is sometimes briefly overloaded; one quiet retry hides that from users.
+		if response.status_code == 503 and attempt == 1:
+			time.sleep(3)
+			continue
+		break
 
 	if response.status_code != 200:
 		_log("AI provider error", "HTTP %s after %.1f s: %s" % (response.status_code, time.time() - started, response.text))

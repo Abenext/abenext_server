@@ -1,41 +1,87 @@
-### Abenext Server
+# Abenext Server
 
-Licensing, billing and AI gateway for Abenext AI
+Licensing, billing and AI gateway for **Abenext AI**. Installed once, on Abenext's own ERPNext site. Client sites never hold an AI provider key; they send signed requests here.
 
-### Installation
+> Proprietary software. Copyright © 2026 Abenext. All rights reserved. See [license.txt](license.txt).
 
-You can install this app using the [bench](https://github.com/frappe/bench) CLI:
+## What it does
+
+**Licenses**
+- **AI License**: one per client site, with License ID, signing secret, plan, enabled modules, Valid Till, grace days, monthly line limit and billing email. **Show Client Settings** displays what to enter on the client site.
+- **AI Usage Log**: every request, its result and the AI tokens used, per license.
+
+**Gateway** (`abenext_server.api.process`)
+
+Before running any task, each request is checked for:
+1. a valid HMAC-SHA256 signature from the license's secret,
+2. a timestamp less than 5 minutes old,
+3. an unused nonce (replay protection),
+4. a site URL that matches the license,
+5. license status and validity,
+6. the module being enabled on the license,
+7. the per-minute rate limit and the monthly line limit.
+
+Tasks:
+
+| Task | Module | Purpose |
+|---|---|---|
+| `ping` | — | License status check, no AI |
+| `ai.ping` | — | License check plus one tiny AI call |
+| `bank.suggest` | `bank_rec` | AI suggestions for unmatched bank lines, checked here before they are returned |
+
+Refusals include the license status, so client sites always know their state.
+
+**Billing**
+- Link an AI License to an ERPNext **Subscription**. When one of its invoices is fully paid, Valid Till moves to the end of that invoice's period and the license becomes Active.
+- Daily: after Valid Till the license is in **Grace** for its grace days, then **Suspended**.
+- Emails to the billing email: 7 and 3 days before Valid Till, when Grace starts, when Suspended, and when Active again.
+
+## Requirements
+
+- Frappe and ERPNext **version 15**
+- An AI provider key (Gemini) in site config
+- An outgoing Email Account for reminders
+- Scheduler enabled
+
+## Installation
 
 ```bash
-cd $PATH_TO_YOUR_BENCH
-bench get-app $URL_OF_THIS_REPO --branch develop
-bench install-app abenext_server
+cd ~/frappe-bench
+bench get-app git@github.com:Abenext/abenext_server.git --branch version-15
+bench --site <home-site> install-app abenext_server
+bench --site <home-site> set-config gemini_api_key "<key>"
+bench --site <home-site> set-config gemini_model "gemini-3.5-flash-lite"
+bench --site <home-site> migrate
+bench restart
 ```
 
-### Contributing
+`hooks.py` registers:
 
-This app uses `pre-commit` for code formatting and linting. Please [install pre-commit](https://pre-commit.com/#installation) and enable it for this repository:
-
-```bash
-cd apps/abenext_server
-pre-commit install
+```python
+scheduler_events = {"daily": ["abenext_server.billing.daily"]}
+doc_events = {"Payment Entry": {"on_submit": "abenext_server.billing.on_payment"}}
 ```
 
-Pre-commit is configured to use the following tools for checking and formatting your code:
+## Issuing a license
 
-- ruff
-- eslint
-- prettier
-- pyupgrade
+1. **AI License → New**: Site URL (for example `client.example.com`), customer, plan, Valid Till, modules (`bank_rec`), billing email. Optionally link the Subscription.
+2. Save, then **Show Client Settings**, and enter those values in **AI Settings** on the client site.
+3. On the client site, click **Test Connection**.
 
-### CI
+## AI provider
 
-This app can use GitHub Actions for CI. The following workflows are configured:
+All provider details live in `ai_provider.py`. The model is set in site config (`gemini_model`). Answers are requested as JSON, at temperature 0. A provider overload (HTTP 503) is retried once. Errors are shown to clients in plain words, and the technical detail goes to the Error Log.
 
-- CI: Installs this app and runs unit tests on every push to `develop` branch.
-- Linters: Runs [Frappe Semgrep Rules](https://github.com/frappe/semgrep-rules) and [pip-audit](https://pypi.org/project/pip-audit/) on every pull request.
+Use a paid provider project for real client data, so the data is not used for model training.
 
+## Structure
 
-### License
-
-mit
+```
+abenext_server/
+  api.py              the gateway: verification, task dispatch, usage
+  ai_provider.py      the only file that knows the AI provider
+  bank_suggest.py     prompt and strict checks for bank suggestions
+  billing.py          subscription sync, grace and suspend, reminder emails
+  licenses/doctype/   AI License, AI Usage Log
+  licenses/workspace/ Abenext Server workspace
+```
