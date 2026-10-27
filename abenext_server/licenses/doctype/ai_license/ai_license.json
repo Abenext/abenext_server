@@ -13,6 +13,13 @@
   "status",
   "plan",
   "valid_till",
+  "section_tools",
+  "tool_bank_rec",
+  "tool_watchdog",
+  "tool_collections",
+  "column_break_tools",
+  "tool_whatsapp",
+  "tool_portal",
   "modules",
   "section_billing",
   "subscription",
@@ -82,11 +89,50 @@
    "label": "Valid Till"
   },
   {
-   "default": "bank_rec",
-   "description": "Comma-separated: bank_rec, watchdog, collections, whatsapp, portal",
+   "fieldname": "section_tools",
+   "fieldtype": "Section Break",
+   "label": "Tools"
+  },
+  {
+   "description": "AI suggestions for bank lines the rules cannot match.",
+   "fieldname": "tool_bank_rec",
+   "fieldtype": "Check",
+   "label": "Bank Reconciliation AI"
+  },
+  {
+   "description": "AI morning summary of the Watchdog findings.",
+   "fieldname": "tool_watchdog",
+   "fieldtype": "Check",
+   "label": "Audit Watchdog AI"
+  },
+  {
+   "description": "Coming soon.",
+   "fieldname": "tool_collections",
+   "fieldtype": "Check",
+   "label": "Collections Agent"
+  },
+  {
+   "fieldname": "column_break_tools",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Coming soon.",
+   "fieldname": "tool_whatsapp",
+   "fieldtype": "Check",
+   "label": "WhatsApp Assistant"
+  },
+  {
+   "description": "Coming soon.",
+   "fieldname": "tool_portal",
+   "fieldtype": "Check",
+   "label": "Customer & Supplier Portal"
+  },
+  {
+   "description": "Filled in from the ticked tools below.",
    "fieldname": "modules",
    "fieldtype": "Small Text",
-   "label": "Modules"
+   "label": "Module Codes",
+   "read_only": 1
   },
   {
    "fieldname": "section_billing",
@@ -152,7 +198,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-27 16:00:00.000000",
+ "modified": "2026-10-28 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Licenses",
  "name": "AI License",

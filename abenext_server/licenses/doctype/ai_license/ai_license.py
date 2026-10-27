@@ -5,6 +5,15 @@ from frappe import _
 from frappe.model.document import Document
 
 
+TOOLS = {
+	"tool_bank_rec": "bank_rec",
+	"tool_watchdog": "watchdog",
+	"tool_collections": "collections",
+	"tool_whatsapp": "whatsapp",
+	"tool_portal": "portal",
+}
+
+
 def normalize_site(url):
 	return (url or "").strip().lower().replace("https://", "").replace("http://", "").rstrip("/")
 
@@ -22,6 +31,17 @@ class AILicense(Document):
 			frappe.throw(_("Another license already exists for {0}.").format(self.site_url))
 		if not self.signing_secret:
 			self.signing_secret = frappe.generate_hash(length=40)
+		self._sync_tools()
+
+	def _sync_tools(self):
+		"""The tickboxes decide the module codes. Older licenses with only codes get their boxes ticked once."""
+		ticked = [field for field in TOOLS if self.get(field)]
+		if not ticked and self.modules:
+			codes = [c.strip() for c in self.modules.split(",")]
+			for field, code in TOOLS.items():
+				self.set(field, 1 if code in codes else 0)
+			ticked = [field for field in TOOLS if self.get(field)]
+		self.modules = ", ".join(TOOLS[field] for field in ticked)
 
 
 @frappe.whitelist()
