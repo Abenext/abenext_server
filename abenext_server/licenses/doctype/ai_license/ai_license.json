@@ -1,0 +1,136 @@
+{
+ "actions": [],
+ "autoname": "",
+ "creation": "2026-10-27 03:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "customer",
+  "site_url",
+  "license_id",
+  "signing_secret",
+  "column_break_1",
+  "status",
+  "plan",
+  "valid_till",
+  "modules",
+  "section_usage",
+  "monthly_line_limit",
+  "usage_month",
+  "usage_this_month"
+ ],
+ "fields": [
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Customer",
+   "options": "Customer"
+  },
+  {
+   "description": "For example vey.vfg.com.pk",
+   "fieldname": "site_url",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Site URL",
+   "reqd": 1
+  },
+  {
+   "fieldname": "license_id",
+   "fieldtype": "Data",
+   "label": "License ID",
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "signing_secret",
+   "fieldtype": "Password",
+   "label": "Signing Secret",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Active",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Active\nGrace\nSuspended"
+  },
+  {
+   "default": "Trial",
+   "fieldname": "plan",
+   "fieldtype": "Select",
+   "label": "Plan",
+   "options": "Trial\nStarter\nBusiness\nFull Suite"
+  },
+  {
+   "fieldname": "valid_till",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Valid Till"
+  },
+  {
+   "default": "bank_rec",
+   "description": "Comma-separated: bank_rec, watchdog, collections, whatsapp, portal",
+   "fieldname": "modules",
+   "fieldtype": "Small Text",
+   "label": "Modules"
+  },
+  {
+   "fieldname": "section_usage",
+   "fieldtype": "Section Break",
+   "label": "Usage"
+  },
+  {
+   "default": "2000",
+   "description": "0 means no limit",
+   "fieldname": "monthly_line_limit",
+   "fieldtype": "Int",
+   "label": "Monthly Line Limit"
+  },
+  {
+   "fieldname": "usage_month",
+   "fieldtype": "Data",
+   "label": "Usage Month",
+   "read_only": 1
+  },
+  {
+   "fieldname": "usage_this_month",
+   "fieldtype": "Int",
+   "label": "Usage This Month",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-10-27 03:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Licenses",
+ "name": "AI License",
+ "naming_rule": "By script",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "site_url"
+}

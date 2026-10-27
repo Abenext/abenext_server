@@ -1,0 +1,31 @@
+# Copyright (c) 2026, Abenext. All rights reserved.
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+
+
+def normalize_site(url):
+	return (url or "").strip().lower().replace("https://", "").replace("http://", "").rstrip("/")
+
+
+class AILicense(Document):
+	def autoname(self):
+		self.license_id = "ABX-" + frappe.generate_hash(length=10).upper()
+		self.name = self.license_id
+
+	def validate(self):
+		self.site_url = normalize_site(self.site_url)
+		if not self.site_url:
+			frappe.throw(_("Site URL is required."))
+		if frappe.db.exists("AI License", {"site_url": self.site_url, "name": ["!=", self.name]}):
+			frappe.throw(_("Another license already exists for {0}.").format(self.site_url))
+		if not self.signing_secret:
+			self.signing_secret = frappe.generate_hash(length=40)
+
+
+@frappe.whitelist()
+def get_signing_secret(name):
+	"""Show the secret once to a System Manager, to enter on the client site."""
+	frappe.only_for("System Manager")
+	return frappe.get_doc("AI License", name).get_password("signing_secret")
