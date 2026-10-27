@@ -1,0 +1,78 @@
+{
+ "charts": [],
+ "content": "[{\"id\": \"abs-h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Abenext Server</b></span>\", \"col\": 12}}, {\"id\": \"abs-s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"AI License\", \"col\": 3}}, {\"id\": \"abs-s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"AI Usage Log\", \"col\": 3}}, {\"id\": \"abs-sp\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"abs-c1\", \"type\": \"card\", \"data\": {\"card_name\": \"Licenses\", \"col\": 4}}]",
+ "creation": "2026-10-27 04:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "setting",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Abenext Server",
+ "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Licenses",
+   "link_count": 2,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "AI License",
+   "link_count": 0,
+   "link_to": "AI License",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "AI Usage Log",
+   "link_count": 0,
+   "link_to": "AI Usage Log",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-10-27 04:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Licenses",
+ "name": "Abenext Server",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "System Manager"
+  }
+ ],
+ "sequence_id": 31.0,
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "AI License",
+   "link_to": "AI License",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "AI Usage Log",
+   "link_to": "AI Usage Log",
+   "type": "DocType"
+  }
+ ],
+ "title": "Abenext Server"
+}
