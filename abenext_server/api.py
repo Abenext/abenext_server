@@ -14,7 +14,7 @@ import time
 import frappe
 from frappe.utils import getdate, nowdate
 
-from abenext_server import ai_provider, bank_suggest
+from abenext_server import ai_provider, bank_suggest, watchdog_summary
 from abenext_server.licenses.doctype.ai_license.ai_license import normalize_site
 
 MAX_AGE_SECONDS = 300
@@ -25,6 +25,7 @@ TASKS = {
 	"ping": None,
 	"ai.ping": None,
 	"bank.suggest": "bank_rec",
+	"watchdog.summary": "watchdog",
 }
 
 
@@ -128,6 +129,9 @@ def _run(task, payload, license_doc):
 	if task == "bank.suggest":
 		_check_quota(license_doc, len((payload.get("lines") or [])[:bank_suggest.MAX_LINES]))
 		return bank_suggest.suggest(payload)
+	if task == "watchdog.summary":
+		_check_quota(license_doc, len((payload.get("findings") or [])[:watchdog_summary.MAX_FINDINGS]))
+		return watchdog_summary.summarize(payload)
 	raise Refused("Unknown task.", 400)
 
 
