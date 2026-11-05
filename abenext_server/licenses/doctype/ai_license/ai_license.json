@@ -28,6 +28,7 @@
   "billing_email",
   "last_reminder",
   "section_usage",
+  "custom_line_limit",
   "monthly_line_limit",
   "usage_month",
   "usage_this_month"
@@ -78,9 +79,9 @@
   {
    "default": "Trial",
    "fieldname": "plan",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "label": "Plan",
-   "options": "Trial\nStarter\nBusiness\nFull Suite"
+   "options": "AI Plan"
   },
   {
    "fieldname": "valid_till",
@@ -177,11 +178,17 @@
    "label": "Usage"
   },
   {
-   "default": "2000",
-   "description": "0 means no limit",
+   "description": "Tick to set a limit different from the plan, for example for a special deal.",
+   "fieldname": "custom_line_limit",
+   "fieldtype": "Check",
+   "label": "Custom Line Limit"
+  },
+  {
+   "description": "Set by the plan, unless Custom Line Limit is ticked. 0 means no limit.",
    "fieldname": "monthly_line_limit",
    "fieldtype": "Int",
-   "label": "Monthly Line Limit"
+   "label": "Monthly Line Limit",
+   "read_only_depends_on": "eval:!doc.custom_line_limit"
   },
   {
    "fieldname": "usage_month",
@@ -198,7 +205,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-28 12:00:00.000000",
+ "modified": "2026-11-05 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Licenses",
  "name": "AI License",

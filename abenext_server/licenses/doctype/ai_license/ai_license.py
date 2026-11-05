@@ -32,6 +32,8 @@ class AILicense(Document):
 		if not self.signing_secret:
 			self.signing_secret = frappe.generate_hash(length=40)
 		self._sync_tools()
+		if self.plan and not self.custom_line_limit:
+			self.monthly_line_limit = frappe.db.get_value("AI Plan", self.plan, "monthly_line_limit") or 0
 
 	def _sync_tools(self):
 		"""The tickboxes decide the module codes. Older licenses with only codes get their boxes ticked once."""
