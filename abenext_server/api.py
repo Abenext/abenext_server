@@ -14,7 +14,7 @@ import time
 import frappe
 from frappe.utils import getdate, nowdate
 
-from abenext_server import ai_provider, bank_suggest, collections_draft, watchdog_summary
+from abenext_server import ai_provider, bank_suggest, collections_draft, watchdog_explain, watchdog_summary
 from abenext_server.licenses.doctype.ai_license.ai_license import normalize_site
 
 MAX_AGE_SECONDS = 300
@@ -27,6 +27,7 @@ TASKS = {
 	"bank.suggest": "bank_rec",
 	"watchdog.summary": "watchdog",
 	"collections.draft": "collections",
+	"watchdog.explain": "watchdog",
 }
 
 
@@ -130,6 +131,9 @@ def _run(task, payload, license_doc):
 	if task == "bank.suggest":
 		_check_quota(license_doc, len((payload.get("lines") or [])[:bank_suggest.MAX_LINES]))
 		return bank_suggest.suggest(payload)
+	if task == "watchdog.explain":
+		_check_quota(license_doc, 1)
+		return watchdog_explain.explain(payload)
 	if task == "collections.draft":
 		_check_quota(license_doc, 1)
 		return collections_draft.draft(payload)
