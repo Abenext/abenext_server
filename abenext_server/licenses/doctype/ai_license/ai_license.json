@@ -107,7 +107,7 @@
    "label": "Audit Watchdog AI"
   },
   {
-   "description": "Coming soon.",
+   "description": "AI wording for payment reminders, in English or Roman Urdu.",
    "fieldname": "tool_collections",
    "fieldtype": "Check",
    "label": "Collections Agent"
@@ -205,7 +205,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-05 12:00:00.000000",
+ "modified": "2026-11-07 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Licenses",
  "name": "AI License",
