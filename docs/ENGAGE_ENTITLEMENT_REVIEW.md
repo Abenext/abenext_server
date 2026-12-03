@@ -5,3 +5,7 @@ Separate Engage License DocType, System Manager form and authenticated POST endp
 Do not merge/deploy until owner approves contract, separate subscription/billing, dedicated API user, key custody and rotation, server timezone/DST handling, request rate limiting and audit, and v15/v16 tests. Validate DocType installation on a nonproduction central instance. Client may inspect a signed grant without enabling dispatch. No live provider call or current server change.
 
 Existing synthetic tests: python -m unittest discover -s tests -p test_engage_entitlement_draft.py -v. Frappe form/endpoint acceptance and real grant exchange pending.
+
+## Operator provisioning (only after approved central test installation)
+
+Run the site-specific bench execute method abenext_server.engage_key_setup.provision with confirmation PROVISION_ENGAGE_CENTRAL_SIGNING_KEY. It creates a mode-0600 private Ed25519 key once and returns only its public key. Existing key is never overwritten; back up securely under the central key-custody policy. Provision a dedicated enabled Frappe API user with no System Manager or license record permissions; generate credentials in Frappe and transfer securely to client GUI. Create an Engage License in Draft; set exact site and route digest, owner approval reference and bounds. Activation of the grant endpoint is a separate approved change. Do not print private key or API secret. No real key or user has been created by this commit.
