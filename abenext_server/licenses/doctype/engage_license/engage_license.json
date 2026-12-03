@@ -1,0 +1,110 @@
+{
+  "doctype": "DocType",
+  "name": "Engage License",
+  "module": "Licenses",
+  "engine": "InnoDB",
+  "autoname": "format:ENGL-{########}",
+  "title_field": "site",
+  "track_changes": 1,
+  "field_order": [
+    "site",
+    "client_user",
+    "route_digest",
+    "status",
+    "approved_until",
+    "incoming",
+    "outgoing",
+    "max_daily_calls",
+    "max_seconds",
+    "artifacts",
+    "approval_note"
+  ],
+  "fields": [
+    {
+      "fieldname": "site",
+      "fieldtype": "Data",
+      "label": "Client Site",
+      "reqd": 1,
+      "unique": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "client_user",
+      "fieldtype": "Link",
+      "options": "User",
+      "label": "Dedicated API User",
+      "reqd": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "route_digest",
+      "fieldtype": "Data",
+      "label": "Approved Route Digest",
+      "reqd": 1
+    },
+    {
+      "fieldname": "status",
+      "fieldtype": "Select",
+      "options": "Draft\nActive\nSuspended",
+      "default": "Draft",
+      "label": "Status",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "approved_until",
+      "fieldtype": "Datetime",
+      "label": "Approved Until (Server Time)",
+      "reqd": 1
+    },
+    {
+      "fieldname": "incoming",
+      "fieldtype": "Check",
+      "label": "Incoming Calls",
+      "default": "0"
+    },
+    {
+      "fieldname": "outgoing",
+      "fieldtype": "Check",
+      "label": "Outgoing Calls",
+      "default": "0"
+    },
+    {
+      "fieldname": "max_daily_calls",
+      "fieldtype": "Int",
+      "label": "Maximum Daily Calls",
+      "default": "3",
+      "reqd": 1
+    },
+    {
+      "fieldname": "max_seconds",
+      "fieldtype": "Int",
+      "label": "Maximum Call Duration",
+      "default": "60",
+      "reqd": 1
+    },
+    {
+      "fieldname": "artifacts",
+      "fieldtype": "Check",
+      "label": "Recording / Transcript / Summary",
+      "default": "0"
+    },
+    {
+      "fieldname": "approval_note",
+      "fieldtype": "Small Text",
+      "label": "Owner Approval Reference",
+      "reqd": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}
