@@ -1,0 +1,21 @@
+{
+  "public_key": "vslz2VePmd2BDIZdM7FwmvFKOkziw8o7hrlHSwLfgmc=",
+  "message": {
+    "ok": true,
+    "grant": {
+      "product": "abenext_engage",
+      "site": "example.invalid",
+      "route_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "not_before": "2026-12-06T00:00:00+00:00",
+      "expires": "2026-12-06T00:05:00+00:00",
+      "directions": [
+        "incoming",
+        "outgoing"
+      ],
+      "max_daily_calls": 10,
+      "max_seconds": 90,
+      "artifacts": true
+    },
+    "signature": "ADMf5W72FQ80+umeoJm6dGt27bI5qvb3G+d0V8XgwlCEGqhndDLcDHF+wUGRSpEZRxfWkt+eeZSNjwUahrd9AA=="
+  }
+}
