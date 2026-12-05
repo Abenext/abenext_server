@@ -1,0 +1,27 @@
+name: Engage contract offline
+on:
+  push:
+    branches: [engage-entitlement-review]
+  pull_request:
+    paths:
+      - 'abenext_server/engage_*.py'
+      - 'abenext_server/licenses/doctype/engage_license/**'
+      - 'tests/test_engage_*.py'
+      - 'tests/fixtures/engage_grant_contract.json'
+      - '.github/workflows/engage-contract.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.11', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install cryptography==51.0.0
+      - run: python -m compileall -q abenext_server/engage_entitlement_draft.py abenext_server/engage_grant_api.py abenext_server/engage_key_setup.py abenext_server/licenses/doctype/engage_license
+      - run: python -m unittest discover -s tests -p 'test_engage_*.py' -v

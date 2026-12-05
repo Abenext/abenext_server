@@ -12,3 +12,6 @@ Run the site-specific bench execute method abenext_server.engage_key_setup.provi
 
 ## Shared contract compatibility vector
 Both review repositories contain the identical public synthetic Ed25519 vector for example.invalid, a fictional site and fixed historic test time. The private test key was discarded. Central tests compare its actual grant builder and canonical bytes to the vector; Engage tests consume it through its actual response validator and reject changed site, digest, expiry, limits and tampering. This is offline interoperability evidence only, not a real site grant, signing key provisioning, endpoint acceptance, permission to activate, or actual provider verification. No production configuration or existing AI licensing change. CI results pending.
+
+## Review branch CI
+Engage client CI #149 passed. The Central default CI push trigger only covers develop; the standalone contract suite was not verified by a Central push run. Added a separate least-privilege offline workflow on the review branch to execute the grant, synthetic interoperability and key lifecycle tests using the same pinned cryptography dependency as Engage. This does not replace the existing Frappe installation CI or authorize production activation. No live endpoint, credential, signing key or customer changes. New workflow result pending.
