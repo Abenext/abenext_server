@@ -6,6 +6,9 @@ site URL, status, validity date, module, rate limit and monthly limit. Only then
 is the task run. Prompts and AI calls live only on this server.
 """
 
+import base64
+import datetime as dt
+import re
 import hashlib
 import hmac
 import json
@@ -23,6 +26,7 @@ REQUESTS_PER_MINUTE = 60
 # task -> module that must be enabled on the license (None = always allowed)
 TASKS = {
 	"ping": None,
+	"engage.grant": "engage",
 	"ai.ping": None,
 	"bank.suggest": "bank_rec",
 	"watchdog.summary": "watchdog",
@@ -79,6 +83,8 @@ def _verify(raw):
 
 	license_doc = frappe.get_doc("AI License", license_id)
 	secret = license_doc.get_password("signing_secret", raise_exception=False) or ""
+	if not secret:
+		raise Refused("License signing secret unavailable.", 401)
 	expected = hmac.new(secret.encode("utf-8"), raw, hashlib.sha256).hexdigest()
 	if not hmac.compare_digest(expected, signature):
 		raise Refused("Invalid signature.", 401)
@@ -121,6 +127,8 @@ def _run(task, payload, license_doc):
 	"""Return (result, units, provider_usage)."""
 	if task == "ping":
 		return {"pong": True}, 0, {}
+	if task == "engage.grant":
+		return _engage_grant(payload, license_doc), 0, {}
 	if task == "ai.ping":
 		answer, usage = ai_provider.generate_json('Reply with exactly this JSON: {"status": "ok"}', max_output_tokens=1024)
 		ok = isinstance(answer, dict) and answer.get("status") == "ok"
@@ -182,3 +190,43 @@ def _log(license_doc, task, result, units=0, usage=None, note=None):
 		frappe.db.commit()
 	except Exception:
 		frappe.log_error(title="Abenext server: usage log failed")
+
+
+def _engage_grant(payload, license_doc):
+	"""Issue only the existing short-lived, route-bound Engage grant contract."""
+	if not license_doc.get("tool_engage") or "engage" not in _modules(license_doc):
+		raise Refused("Engage entitlement is disabled.", 403, license_doc)
+	if not isinstance(payload, dict) or set(payload) != {"route_digest"}:
+		raise Refused("Exact Engage route required.", 400)
+	digest = payload["route_digest"]
+	if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+		raise Refused("Invalid Engage route digest.", 400)
+	if license_doc.status not in ("Active", "Grace") or not license_doc.valid_till:
+		raise Refused("An active dated Engage license is required.", 402, license_doc)
+	end_date = getdate(license_doc.valid_till)
+	today = getdate(nowdate())
+	if license_doc.status == "Grace":
+		end_date += dt.timedelta(days=max(0, int(license_doc.grace_days or 0)))
+	if today > end_date:
+		raise Refused("Engage entitlement expired.", 402, license_doc)
+	if not license_doc.plan or not frappe.db.get_value("AI Plan", license_doc.plan, "enabled"):
+		raise Refused("Active Engage plan required.", 403, license_doc)
+	directions = [direction for direction in ("incoming", "outgoing") if license_doc.get("engage_" + direction)]
+	daily = int(license_doc.get("engage_daily_calls") or 0)
+	seconds = int(license_doc.get("engage_max_seconds") or 0)
+	if not directions or not 1 <= daily <= 20 or not 30 <= seconds <= 90:
+		raise Refused("Engage entitlement limits are not configured.", 403, license_doc)
+	try:
+		from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+		key = base64.b64decode(frappe.conf.get("abenext_engage_grant_private_key") or "", validate=True)
+		signer = Ed25519PrivateKey.from_private_bytes(key)
+	except Exception:
+		raise Refused("Engage signing service unavailable.", 503) from None
+	now = dt.datetime.now(dt.timezone.utc)
+	grant = {"product": "abenext_engage", "site": license_doc.site_url,
+		"route_digest": digest, "not_before": now.isoformat(),
+		"expires": (now + dt.timedelta(minutes=4)).isoformat(), "directions": directions,
+		"max_daily_calls": daily, "max_seconds": seconds,
+		"artifacts": bool(license_doc.get("engage_artifacts"))}
+	canonical = json.dumps(grant, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+	return {"grant": grant, "signature": base64.b64encode(signer.sign(canonical)).decode("ascii")}
