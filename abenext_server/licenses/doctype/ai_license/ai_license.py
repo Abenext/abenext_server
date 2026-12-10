@@ -11,6 +11,7 @@ TOOLS = {
 	"tool_collections": "collections",
 	"tool_whatsapp": "whatsapp",
 	"tool_portal": "portal",
+	"tool_engage": "engage",
 }
 
 
@@ -32,6 +33,11 @@ class AILicense(Document):
 		if not self.signing_secret:
 			self.signing_secret = frappe.generate_hash(length=40)
 		self._sync_tools()
+		if self.get("tool_engage"):
+			if not (self.get("engage_incoming") or self.get("engage_outgoing")):
+				frappe.throw(_("Select an Engage calling direction."))
+			if not 1 <= int(self.get("engage_daily_calls") or 0) <= 20 or not 30 <= int(self.get("engage_max_seconds") or 0) <= 90:
+				frappe.throw(_("Engage limits must be 1–20 calls/day and 30–90 seconds/call."))
 		if self.plan and not self.custom_line_limit:
 			self.monthly_line_limit = frappe.db.get_value("AI Plan", self.plan, "monthly_line_limit") or 0
 
