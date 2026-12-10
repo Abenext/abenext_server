@@ -20,7 +20,14 @@
   "column_break_tools",
   "tool_whatsapp",
   "tool_portal",
+  "tool_engage",
   "modules",
+  "engage_section",
+  "engage_incoming",
+  "engage_outgoing",
+  "engage_artifacts",
+  "engage_daily_calls",
+  "engage_max_seconds",
   "section_billing",
   "subscription",
   "column_break_billing",
@@ -201,6 +208,51 @@
    "fieldtype": "Int",
    "label": "Usage This Month",
    "read_only": 1
+  },
+  {
+   "fieldname": "tool_engage",
+   "fieldtype": "Check",
+   "label": "Abenext Engage",
+   "default": "0",
+   "description": "Enable signed Engage grants only for explicitly configured limits."
+  },
+  {
+   "fieldname": "engage_section",
+   "fieldtype": "Section Break",
+   "label": "Engage Entitlement",
+   "depends_on": "eval:doc.tool_engage"
+  },
+  {
+   "fieldname": "engage_incoming",
+   "fieldtype": "Check",
+   "label": "Incoming Calls",
+   "default": "0"
+  },
+  {
+   "fieldname": "engage_outgoing",
+   "fieldtype": "Check",
+   "label": "Outgoing Calls",
+   "default": "0"
+  },
+  {
+   "fieldname": "engage_artifacts",
+   "fieldtype": "Check",
+   "label": "Recording and Transcript Entitlement",
+   "default": "0"
+  },
+  {
+   "fieldname": "engage_daily_calls",
+   "fieldtype": "Int",
+   "label": "Maximum Daily Calls",
+   "default": "0",
+   "description": "Current grant protocol: 1–20 calls per day."
+  },
+  {
+   "fieldname": "engage_max_seconds",
+   "fieldtype": "Int",
+   "label": "Maximum Seconds per Call",
+   "default": "0",
+   "description": "Current grant protocol: 30–90 seconds."
   }
  ],
  "index_web_pages_for_search": 1,
