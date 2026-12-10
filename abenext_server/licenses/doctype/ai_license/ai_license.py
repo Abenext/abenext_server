@@ -1,5 +1,6 @@
 # Copyright (c) 2026, Abenext. All rights reserved.
 
+import re
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -34,6 +35,8 @@ class AILicense(Document):
 			self.signing_secret = frappe.generate_hash(length=40)
 		self._sync_tools()
 		if self.get("tool_engage"):
+			if len(self.site_url)>253 or "." not in self.site_url or ".." in self.site_url or not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?", self.site_url):
+				frappe.throw(_("Engage requires the exact customer site domain, without a path or port."))
 			if not (self.get("engage_incoming") or self.get("engage_outgoing")):
 				frappe.throw(_("Select an Engage calling direction."))
 			if not 1 <= int(self.get("engage_daily_calls") or 0) <= 20 or not 30 <= int(self.get("engage_max_seconds") or 0) <= 90:

@@ -76,8 +76,10 @@ def process():
 def _verify(raw):
 	license_id = (frappe.get_request_header("X-Abenext-License") or "").strip()
 	signature = (frappe.get_request_header("X-Abenext-Signature") or "").strip()
-	if not license_id or not signature or not raw:
+	if not license_id or len(license_id) > 140 or not re.fullmatch(r"[0-9a-fA-F]{64}", signature) or not raw:
 		raise Refused("Unsigned request.", 401)
+	if len(raw) > 1048576:
+		raise Refused("Request too large.", 413)
 	if not frappe.db.exists("AI License", license_id):
 		raise Refused("Unknown license.", 401)
 
@@ -93,13 +95,23 @@ def _verify(raw):
 		body = json.loads(raw)
 	except ValueError:
 		raise Refused("Invalid request body.", 400)
-	if abs(time.time() - int(body.get("timestamp") or 0)) > MAX_AGE_SECONDS:
+	if not isinstance(body, dict) or not isinstance(body.get("site_url"), str) or not isinstance(body.get("task"), str):
+		raise Refused("Invalid request body.", 400)
+	try:
+		stamp = int(body.get("timestamp") or 0)
+		if abs(time.time() - stamp) > MAX_AGE_SECONDS:
+			raise ValueError()
+	except (ValueError, TypeError, OverflowError):
 		raise Refused("Request expired. Check the client server's clock.", 401)
-	nonce = str(body.get("nonce") or "")
-	cache_key = "abenext_nonce:" + nonce
-	if not nonce or frappe.cache().get_value(cache_key):
+	nonce = body.get("nonce")
+	if not isinstance(nonce, str) or not 1 <= len(nonce) <= 128:
+		raise Refused("Invalid request nonce.", 400)
+	# Atomic Redis SET NX/EX, scoped to the site and license. A concurrent
+	# replay of the same signed request cannot pass this reservation.
+	cache = frappe.cache()
+	cache_key = cache.make_key("abenext_nonce:" + hashlib.sha256((license_id + "\\0" + nonce).encode()).hexdigest())
+	if not cache.set(cache_key, b"1", nx=True, ex=MAX_AGE_SECONDS * 2):
 		raise Refused("Repeated request.", 401)
-	frappe.cache().set_value(cache_key, 1, expires_in_sec=MAX_AGE_SECONDS * 2)
 
 	if normalize_site(body.get("site_url")) != license_doc.site_url:
 		raise Refused("This license is not issued for %s." % normalize_site(body.get("site_url")), 403, license_doc)
@@ -196,6 +208,8 @@ def _engage_grant(payload, license_doc):
 	"""Issue only the existing short-lived, route-bound Engage grant contract."""
 	if not license_doc.get("tool_engage") or "engage" not in _modules(license_doc):
 		raise Refused("Engage entitlement is disabled.", 403, license_doc)
+	if not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?", license_doc.site_url or "") or "." not in license_doc.site_url or ".." in license_doc.site_url or len(license_doc.site_url) > 253:
+		raise Refused("Engage requires a valid exact site domain.", 403, license_doc)
 	if not isinstance(payload, dict) or set(payload) != {"route_digest"}:
 		raise Refused("Exact Engage route required.", 400)
 	digest = payload["route_digest"]
