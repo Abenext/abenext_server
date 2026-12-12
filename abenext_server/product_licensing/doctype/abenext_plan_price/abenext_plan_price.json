@@ -1,0 +1,62 @@
+{
+ "actions": [],
+ "creation": "2026-12-12 19:20:00.000000",
+ "modified": "2026-12-12 19:20:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Product Licensing",
+ "name": "Abenext Plan Price",
+ "description": "",
+ "field_order": [
+  "billing_period",
+  "currency",
+  "price",
+  "subscription_plan"
+ ],
+ "fields": [
+  {
+   "fieldname": "billing_period",
+   "fieldtype": "Select",
+   "label": "Billing Period",
+   "options": "month\nyear",
+   "default": "month",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "price",
+   "fieldtype": "Currency",
+   "label": "Price",
+   "options": "currency",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "subscription_plan",
+   "fieldtype": "Link",
+   "label": "Subscription Plan",
+   "options": "Subscription Plan",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "Created automatically when the plan is saved."
+  }
+ ],
+ "links": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "permissions": [],
+ "istable": 1,
+ "editable_grid": 1
+}
