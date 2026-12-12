@@ -306,7 +306,7 @@ def _once(request_id):
 	if not request_id:
 		yield None
 		return
-	if not re.fullmatch(r"[A-Za-z0-9-]{8,64}", str(request_id)):
+	if not re.fullmatch(r"[A-Za-z0-9_.:-]{8,128}", str(request_id)):
 		_fail(_("Invalid request."))
 	key = f"abx_portal_req:{frappe.session.user}:{request_id}"
 	done = frappe.cache().get_value(key, expires=True)
