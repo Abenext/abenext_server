@@ -281,6 +281,16 @@ def expire_unsettled_grants():
 	)
 
 
+def licensed_features(lic, plan=None, product=None):
+	plan = plan or frappe.get_doc("Abenext Product Plan", lic.plan)
+	product = product or frappe.get_doc("Abenext Product", lic.product)
+	if lic.product == "abenext_connect":
+		from abenext_server.product_licensing import connect_authorization
+
+		return connect_authorization.features(plan, product)
+	return {f.feature_id for f in product.features}
+
+
 def entitlement_payload(lic, now=None):
 	now = int(now or time.time())
 	settings = product_settings(lic.product)
@@ -323,6 +333,6 @@ def entitlement_payload(lic, now=None):
 		"refresh_after": now + 6 * 3600,
 		"offline_valid_until": now + settings["offline_days"] * 86400,
 		"revocation_epoch": cint(lic.revocation_epoch),
-		"features": sorted({f.feature_id for f in product.features}),
+		"features": sorted(licensed_features(lic, plan, product)),
 		"meters": meters,
 	}

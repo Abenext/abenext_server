@@ -33,6 +33,7 @@
   "app_version",
   "last_seen",
   "signing_secret",
+  "connect_scope_digests",
   "terms_section",
   "terms_accepted_on",
   "terms_accepted_by"
@@ -187,6 +188,13 @@
    "label": "Signing Secret",
    "read_only": 1,
    "description": "Issued at activation."
+  },
+  {
+   "fieldname": "connect_scope_digests",
+   "fieldtype": "Small Text",
+   "label": "Approved Connect Scope Digests",
+   "description": "One SHA-256 company scope digest per line. Blank denies Connect external grants. Populate only after verifying ownership of the installation and company.",
+   "depends_on": "eval:doc.product=='abenext_connect'"
   },
   {
    "fieldname": "terms_section",
