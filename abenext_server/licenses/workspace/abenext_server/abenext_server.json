@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\": \"abs-h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Abenext Server</b></span>\", \"col\": 12}}, {\"id\": \"abs-s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"AI License\", \"col\": 3}}, {\"id\": \"abs-s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"AI Usage Log\", \"col\": 3}}, {\"id\": \"abs-sp\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"abs-c1\", \"type\": \"card\", \"data\": {\"card_name\": \"Licenses\", \"col\": 4}}]",
+ "content": "[{\"id\": \"abs-h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Abenext Server</b></span>\", \"col\": 12}}, {\"id\": \"abs-s0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payment Notices\", \"col\": 4}}, {\"id\": \"abs-s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Product Licences\", \"col\": 4}}, {\"id\": \"abs-s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Product Plans\", \"col\": 4}}, {\"id\": \"abs-s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Products\", \"col\": 4}}, {\"id\": \"abs-s4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Portal Settings\", \"col\": 4}}, {\"id\": \"abs-s5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"AI Licences (v1)\", \"col\": 4}}, {\"id\": \"abs-sp\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"abs-h2\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Everything</b></span>\", \"col\": 12}}, {\"id\": \"abs-c0\", \"type\": \"card\", \"data\": {\"card_name\": \"Products and plans\", \"col\": 4}}, {\"id\": \"abs-c1\", \"type\": \"card\", \"data\": {\"card_name\": \"Customers and licences\", \"col\": 4}}, {\"id\": \"abs-c2\", \"type\": \"card\", \"data\": {\"card_name\": \"Payments\", \"col\": 4}}, {\"id\": \"abs-c3\", \"type\": \"card\", \"data\": {\"card_name\": \"Usage\", \"col\": 4}}, {\"id\": \"abs-c4\", \"type\": \"card\", \"data\": {\"card_name\": \"Settings and keys\", \"col\": 4}}, {\"id\": \"abs-c5\", \"type\": \"card\", \"data\": {\"card_name\": \"Abenext AI (licensing v1)\", \"col\": 4}}]",
  "creation": "2026-10-27 04:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
@@ -15,7 +15,212 @@
   {
    "hidden": 0,
    "is_query_report": 0,
-   "label": "Licenses",
+   "label": "Products and plans",
+   "link_count": 4,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Abenext Product",
+   "link_count": 0,
+   "link_to": "Abenext Product",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Abenext Product Plan",
+   "link_count": 0,
+   "link_to": "Abenext Product Plan",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Item",
+   "link_count": 0,
+   "link_to": "Item",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Subscription Plan",
+   "link_count": 0,
+   "link_to": "Subscription Plan",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Customers and licences",
+   "link_count": 4,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Abenext Product Licence",
+   "link_count": 0,
+   "link_to": "Abenext Product Licence",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Abenext Activation Code",
+   "link_count": 0,
+   "link_to": "Abenext Activation Code",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Customer",
+   "link_count": 0,
+   "link_to": "Customer",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Subscription",
+   "link_count": 0,
+   "link_to": "Subscription",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Payments",
+   "link_count": 3,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Abenext Payment Notice",
+   "link_count": 0,
+   "link_to": "Abenext Payment Notice",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Sales Invoice",
+   "link_count": 0,
+   "link_to": "Sales Invoice",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Payment Entry",
+   "link_count": 0,
+   "link_to": "Payment Entry",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Usage",
+   "link_count": 2,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Abenext Usage Reservation",
+   "link_count": 0,
+   "link_to": "Abenext Usage Reservation",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Abenext Usage Meter",
+   "link_count": 0,
+   "link_to": "Abenext Usage Meter",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Settings and keys",
+   "link_count": 2,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Abenext Portal Settings",
+   "link_count": 0,
+   "link_to": "Abenext Portal Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Abenext Signing Key",
+   "link_count": 0,
+   "link_to": "Abenext Signing Key",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Abenext AI (licensing v1)",
    "link_count": 3,
    "onboard": 0,
    "type": "Card Break"
@@ -35,9 +240,9 @@
    "dependencies": "",
    "hidden": 0,
    "is_query_report": 0,
-   "label": "AI Usage Log",
+   "label": "AI Plan",
    "link_count": 0,
-   "link_to": "AI Usage Log",
+   "link_to": "AI Plan",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -46,15 +251,15 @@
    "dependencies": "",
    "hidden": 0,
    "is_query_report": 0,
-   "label": "AI Plan",
+   "label": "AI Usage Log",
    "link_count": 0,
-   "link_to": "AI Plan",
+   "link_to": "AI Usage Log",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
   }
  ],
- "modified": "2026-11-05 12:00:00.000000",
+ "modified": "2026-12-12 21:30:00.000000",
  "modified_by": "Administrator",
  "module": "Licenses",
  "name": "Abenext Server",
@@ -68,20 +273,48 @@
    "role": "System Manager"
   }
  ],
- "sequence_id": 31.0,
+ "sequence_id": 1.0,
  "shortcuts": [
   {
-   "color": "Grey",
+   "color": "Orange",
    "doc_view": "List",
-   "label": "AI License",
-   "link_to": "AI License",
+   "label": "Payment Notices",
+   "link_to": "Abenext Payment Notice",
+   "type": "DocType"
+  },
+  {
+   "color": "Green",
+   "doc_view": "List",
+   "label": "Product Licences",
+   "link_to": "Abenext Product Licence",
+   "type": "DocType"
+  },
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "label": "Product Plans",
+   "link_to": "Abenext Product Plan",
+   "type": "DocType"
+  },
+  {
+   "color": "Pink",
+   "doc_view": "List",
+   "label": "Products",
+   "link_to": "Abenext Product",
    "type": "DocType"
   },
   {
    "color": "Grey",
    "doc_view": "List",
-   "label": "AI Usage Log",
-   "link_to": "AI Usage Log",
+   "label": "Portal Settings",
+   "link_to": "Abenext Portal Settings",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "AI Licences (v1)",
+   "link_to": "AI License",
    "type": "DocType"
   }
  ],
