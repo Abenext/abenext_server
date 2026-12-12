@@ -167,10 +167,22 @@ def meter_used(licence):
 	)
 
 
+SNAPSHOT = (
+	"Abenext Usage Reservation",
+	"Abenext Usage Meter",
+	"Abenext Activation Code",
+	"Abenext Product Licence",
+	"Abenext Signing Key",
+)
+
+
 class V2Case(FrappeTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
+		# These tests clear licences, codes, usage and signing keys. Keep the site's own rows and put
+		# them back afterwards, so running the suite never leaves a site without its real keys.
+		cls._saved = {dt: frappe.db.sql(f"select * from `tab{dt}`", as_dict=True) for dt in SNAPSHOT}
 		licensing.ensure_products()
 		product = frappe.get_doc("Abenext Product", PRODUCT)
 		product.features = []
@@ -222,6 +234,18 @@ class V2Case(FrappeTestCase):
 
 	def tearDown(self):
 		self.conf.stop()
+
+	@classmethod
+	def tearDownClass(cls):
+		for dt in SNAPSHOT:
+			frappe.db.delete(dt)
+			for row in cls._saved[dt]:
+				cols = list(row)
+				names = ", ".join(f"`{c}`" for c in cols)
+				marks = ", ".join(["%s"] * len(cols))
+				frappe.db.sql(f"insert into `tab{dt}` ({names}) values ({marks})", [row[c] for c in cols])
+		frappe.db.commit()
+		super().tearDownClass()
 
 	def code(self, licence=None, bound_site=None):
 		"""Create an activation code and commit it, as the Desk request that creates it would."""
