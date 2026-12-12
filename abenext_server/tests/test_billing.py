@@ -27,9 +27,14 @@ def company():
 
 def customer():
 	if not frappe.db.exists("Customer", "Abenext Billing Test"):
-		frappe.get_doc({"doctype": "Customer", "customer_name": "Abenext Billing Test"}).insert(
-			ignore_permissions=True
-		)
+		frappe.get_doc(
+			{
+				"doctype": "Customer",
+				"customer_name": "Abenext Billing Test",
+				"customer_group": frappe.get_all("Customer Group", filters={"is_group": 0}, pluck="name")[0],
+				"territory": frappe.get_all("Territory", filters={"is_group": 0}, pluck="name")[0],
+			}
+		).insert(ignore_permissions=True)
 	return "Abenext Billing Test"
 
 
@@ -188,3 +193,15 @@ class TestBillingFollowsPayments(FrappeTestCase):
 		).insert(ignore_permissions=True)
 		billing.refresh_license(manual.name)
 		self.assertEqual(valid_till(manual), getdate(add_days(nowdate(), 5)))
+
+	def test_product_licence_failure_never_blocks_the_payment(self):
+		from unittest.mock import patch
+
+		si = invoice(30)
+		with patch(
+			"abenext_server.product_licensing.licensing.refresh_for_subscriptions",
+			side_effect=RuntimeError("simulated licensing failure"),
+		):
+			pe = pay(si)
+		self.assertEqual(frappe.db.get_value("Payment Entry", pe.name, "docstatus"), 1)
+		self.assertEqual(valid_till(self.lic), getdate(add_days(nowdate(), 30)))

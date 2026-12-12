@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abenext.com/contracts/licensing-api-v2/schemas/common.schema.json",
+  "title": "Abenext licensing API v2: common",
+  "$defs": {
+    "domain": {
+      "type": "string",
+      "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$",
+      "description": "Lowercase host name only: no scheme, port, path or trailing dot. Internationalised names in punycode."
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$"
+    },
+    "timestamp": {
+      "type": "integer",
+      "minimum": 1700000000,
+      "description": "Unix seconds, within 300 seconds of the server clock."
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase hex SHA-256."
+    },
+    "product": {
+      "enum": [
+        "abenext_connect",
+        "abenext_engage",
+        "abenext_crm",
+        "abenext_studio"
+      ]
+    },
+    "feature": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+      "description": "Registered feature ID, e.g. connect.c01_whatsapp_inbox."
+    },
+    "meter": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+      "description": "Registered meter ID, e.g. telephony.seconds."
+    },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{8,128}$",
+      "description": "Unique per licence. The same ID always means the same operation."
+    },
+    "licence_id": {
+      "type": "string",
+      "pattern": "^ABX-LIC-[0-9]{10}$"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+  }
+}

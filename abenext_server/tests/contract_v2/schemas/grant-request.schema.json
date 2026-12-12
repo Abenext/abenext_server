@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abenext.com/contracts/licensing-api-v2/schemas/grant-request.schema.json",
+  "title": "Abenext licensing API v2: grant-request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "action",
+    "feature",
+    "installation_id",
+    "nonce",
+    "operation_id",
+    "payload_digest",
+    "product",
+    "scope_digest",
+    "site_domain",
+    "timestamp"
+  ],
+  "properties": {
+    "product": {
+      "enum": [
+        "abenext_connect",
+        "abenext_engage",
+        "abenext_crm",
+        "abenext_studio"
+      ]
+    },
+    "site_domain": {
+      "type": "string",
+      "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$",
+      "description": "Lowercase host name only: no scheme, port, path or trailing dot. Internationalised names in punycode."
+    },
+    "installation_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "feature": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+      "description": "Registered feature ID, e.g. connect.c01_whatsapp_inbox."
+    },
+    "action": {
+      "enum": [
+        "read",
+        "write",
+        "receive",
+        "send",
+        "schedule",
+        "ai_draft",
+        "call",
+        "sync"
+      ]
+    },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{8,128}$",
+      "description": "Unique per licence. The same ID always means the same operation."
+    },
+    "scope_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of the local scope (e.g. company name), see the contract. Never adds rights."
+    },
+    "payload_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of the canonical operation payload; detects a changed retry."
+    },
+    "meter": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+      "description": "Registered meter ID, e.g. telephony.seconds."
+    },
+    "units": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "timestamp": {
+      "type": "integer",
+      "minimum": 1700000000,
+      "description": "Unix seconds, within 300 seconds of the server clock."
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$"
+    }
+  }
+}

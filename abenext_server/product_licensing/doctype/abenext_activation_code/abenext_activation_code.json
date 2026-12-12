@@ -1,0 +1,101 @@
+{
+ "actions": [],
+ "creation": "2026-12-12 18:40:00.000000",
+ "modified": "2026-12-12 18:40:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Product Licensing",
+ "name": "Abenext Activation Code",
+ "description": "Single-use, product-specific, 24 hours. Only a hash is stored.",
+ "field_order": [
+  "licence",
+  "product",
+  "code_hash",
+  "code_hint",
+  "bound_site",
+  "expires_at",
+  "used_at",
+  "used_by_installation"
+ ],
+ "fields": [
+  {
+   "fieldname": "licence",
+   "fieldtype": "Link",
+   "label": "Licence",
+   "options": "Abenext Product Licence",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "product",
+   "fieldtype": "Link",
+   "label": "Product",
+   "options": "Abenext Product",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "code_hash",
+   "fieldtype": "Data",
+   "label": "Code Hash",
+   "read_only": 1,
+   "unique": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "code_hint",
+   "fieldtype": "Data",
+   "label": "Code (last 4)",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "bound_site",
+   "fieldtype": "Data",
+   "label": "Only for Site",
+   "description": "Optional: the code works only for this domain."
+  },
+  {
+   "fieldname": "expires_at",
+   "fieldtype": "Datetime",
+   "label": "Expires At",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "used_at",
+   "fieldtype": "Datetime",
+   "label": "Used At",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "used_by_installation",
+   "fieldtype": "Data",
+   "label": "Used by Installation",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1
+  }
+ ],
+ "autoname": "hash"
+}

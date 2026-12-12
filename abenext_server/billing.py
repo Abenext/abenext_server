@@ -54,6 +54,23 @@ def _refresh_for_invoices(invoices):
 		return
 	for name in frappe.get_all("AI License", filters={"subscription": ["in", list(set(subscriptions))]}, pluck="name"):
 		refresh_license(name)
+	_refresh_product_licences(set(subscriptions))
+
+
+def _refresh_product_licences(subscriptions):
+	"""Update product licences paid by these subscriptions without ever blocking the ERPNext document.
+
+	This runs inside Payment Entry and Sales Invoice submit and cancel. If anything here fails, the
+	accounting document still goes through; the daily refresh corrects the licence and the error is logged.
+	"""
+	from abenext_server.product_licensing.licensing import refresh_for_subscriptions
+
+	frappe.db.savepoint("abx_product_licences")
+	try:
+		refresh_for_subscriptions(subscriptions)
+	except Exception:
+		frappe.db.rollback(save_point="abx_product_licences")
+		frappe.log_error(title="Abenext licensing: product licence refresh failed after a payment")
 
 
 def refresh_license(name):

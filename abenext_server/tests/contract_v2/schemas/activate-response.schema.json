@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abenext.com/contracts/licensing-api-v2/schemas/activate-response.schema.json",
+  "title": "Abenext licensing API v2: activate-response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entitlement",
+    "keys",
+    "licence_id",
+    "ok",
+    "signing_secret"
+  ],
+  "properties": {
+    "ok": {
+      "const": true
+    },
+    "licence_id": {
+      "type": "string",
+      "pattern": "^ABX-LIC-[0-9]{10}$"
+    },
+    "signing_secret": {
+      "type": "string",
+      "minLength": 43,
+      "maxLength": 128,
+      "description": "Store encrypted (Frappe Password field). Shown once."
+    },
+    "entitlement": {
+      "$ref": "signed-envelope.schema.json"
+    },
+    "keys": {
+      "$ref": "keys-response.schema.json#/properties/keys"
+    }
+  }
+}

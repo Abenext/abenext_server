@@ -1,0 +1,130 @@
+{
+ "actions": [],
+ "creation": "2026-12-12 18:40:00.000000",
+ "modified": "2026-12-12 18:40:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Product Licensing",
+ "name": "Abenext Product Plan",
+ "description": "",
+ "field_order": [
+  "plan_id",
+  "plan_name",
+  "product",
+  "enabled",
+  "show_in_catalogue",
+  "column_break_1",
+  "item",
+  "price",
+  "currency",
+  "billing_period",
+  "usage_section",
+  "usage"
+ ],
+ "fields": [
+  {
+   "fieldname": "plan_id",
+   "fieldtype": "Data",
+   "label": "Plan ID",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "e.g. engage-standard"
+  },
+  {
+   "fieldname": "plan_name",
+   "fieldtype": "Data",
+   "label": "Plan Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "product",
+   "fieldtype": "Link",
+   "label": "Product",
+   "options": "Abenext Product",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1"
+  },
+  {
+   "fieldname": "show_in_catalogue",
+   "fieldtype": "Check",
+   "label": "Show in Public Catalogue",
+   "default": "0"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "description": "ERPNext Item used on subscription invoices."
+  },
+  {
+   "fieldname": "price",
+   "fieldtype": "Currency",
+   "label": "Price",
+   "options": "currency"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency"
+  },
+  {
+   "fieldname": "billing_period",
+   "fieldtype": "Select",
+   "label": "Billing Period",
+   "options": "month\nyear",
+   "default": "month"
+  },
+  {
+   "fieldname": "usage_section",
+   "fieldtype": "Section Break",
+   "label": "Included Usage"
+  },
+  {
+   "fieldname": "usage",
+   "fieldtype": "Table",
+   "label": "Usage",
+   "options": "Abenext Plan Usage",
+   "description": "A meter that isn't listed can't be used on this plan."
+  }
+ ],
+ "links": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1
+  }
+ ],
+ "autoname": "field:plan_id",
+ "naming_rule": "By fieldname",
+ "title_field": "plan_name"
+}

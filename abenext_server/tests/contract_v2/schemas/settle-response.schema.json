@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abenext.com/contracts/licensing-api-v2/schemas/settle-response.schema.json",
+  "title": "Abenext licensing API v2: settle-response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "grant_id",
+    "ok",
+    "reservation",
+    "units_charged"
+  ],
+  "properties": {
+    "ok": {
+      "const": true
+    },
+    "grant_id": {
+      "type": "string"
+    },
+    "reservation": {
+      "enum": [
+        "settled",
+        "released",
+        "held_for_reconciliation"
+      ]
+    },
+    "units_charged": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

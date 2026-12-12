@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abenext.com/contracts/licensing-api-v2/schemas/entitlement-request.schema.json",
+  "title": "Abenext licensing API v2: entitlement-request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "app_version",
+    "installation_id",
+    "nonce",
+    "product",
+    "site_domain",
+    "timestamp"
+  ],
+  "properties": {
+    "product": {
+      "enum": [
+        "abenext_connect",
+        "abenext_engage",
+        "abenext_crm",
+        "abenext_studio"
+      ]
+    },
+    "site_domain": {
+      "type": "string",
+      "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$",
+      "description": "Lowercase host name only: no scheme, port, path or trailing dot. Internationalised names in punycode."
+    },
+    "installation_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "app_version": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "timestamp": {
+      "type": "integer",
+      "minimum": 1700000000,
+      "description": "Unix seconds, within 300 seconds of the server clock."
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$"
+    }
+  }
+}

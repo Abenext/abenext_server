@@ -1,0 +1,210 @@
+{
+ "actions": [],
+ "creation": "2026-12-12 18:40:00.000000",
+ "modified": "2026-12-12 18:40:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Product Licensing",
+ "name": "Abenext Product Licence",
+ "description": "One Abenext application on one customer site (licensing v2).",
+ "field_order": [
+  "product",
+  "plan",
+  "customer",
+  "subscription",
+  "column_break_1",
+  "status",
+  "on_hold",
+  "hold_reason",
+  "dates_section",
+  "paid_through",
+  "extended_until",
+  "grace_days",
+  "column_break_2",
+  "revocation_epoch",
+  "last_state",
+  "installation_section",
+  "site_domain",
+  "installation_id",
+  "activated_on",
+  "column_break_3",
+  "app_version",
+  "last_seen",
+  "signing_secret"
+ ],
+ "fields": [
+  {
+   "fieldname": "product",
+   "fieldtype": "Link",
+   "label": "Product",
+   "options": "Abenext Product",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "plan",
+   "fieldtype": "Link",
+   "label": "Plan",
+   "options": "Abenext Product Plan",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "subscription",
+   "fieldtype": "Link",
+   "label": "Subscription",
+   "options": "Subscription"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Active\nSuspended\nRevoked",
+   "default": "Active",
+   "in_list_view": 1,
+   "description": "Suspended or Revoked makes the application read-only. Payment state is separate (see Paid Through)."
+  },
+  {
+   "fieldname": "on_hold",
+   "fieldtype": "Check",
+   "label": "Paused by Abenext",
+   "default": "0",
+   "description": "Read-only at once. Billing never lifts this."
+  },
+  {
+   "fieldname": "hold_reason",
+   "fieldtype": "Small Text",
+   "label": "Pause Reason",
+   "depends_on": "eval:doc.on_hold",
+   "description": "Internal; not sent to the client."
+  },
+  {
+   "fieldname": "dates_section",
+   "fieldtype": "Section Break",
+   "label": "Validity"
+  },
+  {
+   "fieldname": "paid_through",
+   "fieldtype": "Date",
+   "label": "Paid Through",
+   "read_only": 1,
+   "description": "Set by billing from paid subscription invoices."
+  },
+  {
+   "fieldname": "extended_until",
+   "fieldtype": "Date",
+   "label": "Extended Until",
+   "description": "Manual date (trial or goodwill). Billing never cuts it short."
+  },
+  {
+   "fieldname": "grace_days",
+   "fieldtype": "Int",
+   "label": "Grace Days",
+   "description": "Empty: the product's default."
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "revocation_epoch",
+   "fieldtype": "Int",
+   "label": "Revocation Epoch",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_state",
+   "fieldtype": "Data",
+   "label": "Last Computed State",
+   "read_only": 1
+  },
+  {
+   "fieldname": "installation_section",
+   "fieldtype": "Section Break",
+   "label": "Installation"
+  },
+  {
+   "fieldname": "site_domain",
+   "fieldtype": "Data",
+   "label": "Site Domain",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "installation_id",
+   "fieldtype": "Data",
+   "label": "Installation ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "activated_on",
+   "fieldtype": "Datetime",
+   "label": "Activated On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_3",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "app_version",
+   "fieldtype": "Data",
+   "label": "App Version",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_seen",
+   "fieldtype": "Datetime",
+   "label": "Last Seen",
+   "read_only": 1
+  },
+  {
+   "fieldname": "signing_secret",
+   "fieldtype": "Password",
+   "label": "Signing Secret",
+   "read_only": 1,
+   "description": "Issued at activation."
+  }
+ ],
+ "links": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1
+  }
+ ],
+ "autoname": "ABX-LIC-.##########",
+ "title_field": "product"
+}

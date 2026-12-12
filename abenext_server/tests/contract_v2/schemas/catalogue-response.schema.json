@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abenext.com/contracts/licensing-api-v2/schemas/catalogue-response.schema.json",
+  "title": "Abenext licensing API v2: catalogue-response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "currency",
+    "products",
+    "updated_at"
+  ],
+  "properties": {
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "updated_at": {
+      "type": "integer",
+      "minimum": 1700000000,
+      "description": "Unix seconds, within 300 seconds of the server clock."
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "plans",
+          "product",
+          "summary"
+        ],
+        "properties": {
+          "product": {
+            "enum": [
+              "abenext_connect",
+              "abenext_engage",
+              "abenext_crm",
+              "abenext_studio"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "billing_period",
+                "included_usage",
+                "name",
+                "plan",
+                "price"
+              ],
+              "properties": {
+                "plan": {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "price": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "billing_period": {
+                  "enum": [
+                    "month",
+                    "year"
+                  ]
+                },
+                "included_usage": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

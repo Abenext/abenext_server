@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abenext.com/contracts/licensing-api-v2/schemas/signed-envelope.schema.json",
+  "title": "Abenext licensing API v2: signed-envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "alg",
+    "kid",
+    "payload",
+    "signature"
+  ],
+  "properties": {
+    "alg": {
+      "const": "Ed25519"
+    },
+    "kid": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{4,40}$"
+    },
+    "payload": {
+      "type": "object"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{86}==$",
+      "description": "Base64 Ed25519 signature of canonical(payload)."
+    }
+  }
+}
