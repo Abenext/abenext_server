@@ -251,3 +251,29 @@ class TestEngageGrant(FrappeTestCase):
 		self.assertEqual(call(self.lic, "engage.grant", {"route_digest": "a" * 64, "extra": 1})[1], 400)
 		lic = make_license(tool_engage=0)
 		self.assertEqual(call(lic, "engage.grant", {"route_digest": "a" * 64})[1], 403)
+
+
+class TestAbenextAIClientCompatibility(FrappeTestCase):
+	"""Requests built exactly as abenext_ai 1.4.4 builds them (ai_client.process) keep working."""
+
+	def test_client_request_format_and_reply_fields(self):
+		import secrets
+
+		lic = make_license()
+		body = json.dumps(
+			{
+				"site_url": "https://" + SITE,
+				"task": "ping",
+				"payload": {},
+				"timestamp": int(time.time()),
+				"nonce": secrets.token_hex(16),
+			},
+			separators=(",", ":"),
+			sort_keys=True,
+			ensure_ascii=False,
+		).encode("utf-8")
+		reply, status = call(lic, "ping", raw=body)
+		self.assertEqual(status, 200)
+		self.assertEqual(set(reply), {"ok", "result", "license"})
+		self.assertEqual(set(reply["license"]), {"status", "valid_till", "modules"})
+		self.assertEqual(reply["license"]["modules"], ["bank_rec", "watchdog"])
