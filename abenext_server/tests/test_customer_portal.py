@@ -128,6 +128,9 @@ class PortalCase(FrappeTestCase):
 				.insert(ignore_permissions=True)
 				.name
 			)
+		for prod in ("abenext_studio", "abenext_engage"):
+			frappe.db.set_value("Abenext Product", prod, "release_status", "Available")
+		frappe.db.set_value("Abenext Product", "abenext_crm", "release_status", "Coming soon")
 		s = frappe.get_doc("Abenext Portal Settings")
 		s.update(
 			{
@@ -137,6 +140,7 @@ class PortalCase(FrappeTestCase):
 				"days_until_due": 7,
 				"max_codes_per_day": 3,
 				"staff_email": "billing@example.com",
+				"terms_url": "",
 			}
 		)
 		s.save(ignore_permissions=True)
@@ -516,3 +520,97 @@ class TestStaffGuard(PortalCase):
 	def test_staff_user_cannot_register_as_customer(self):
 		with self.assertRaises(portal.PortalError):
 			portal.register_account(company_name="Staff Co", country="Pakistan")  # runs as Administrator
+
+
+class TestCheckoutW1(PortalCase):
+	def test_billing_details_saved(self):
+		out = self.as_user(
+			self.a,
+			portal.register_account,
+			company_name="Billing Co",
+			country="Pakistan",
+			address_line="Office 4, Example Plaza",
+			city="Lahore",
+			tax_id="1234567-8",
+			billing_email="accounts@example.com",
+		)
+		self.assertEqual(frappe.db.get_value("Customer", out["customer"], "tax_id"), "1234567-8")
+		addr = frappe.get_all(
+			"Dynamic Link",
+			filters={"link_doctype": "Customer", "link_name": out["customer"], "parenttype": "Address"},
+			pluck="parent",
+		)
+		self.assertEqual(
+			frappe.db.get_value("Address", addr[0], ["city", "email_id"]), ("Lahore", "accounts@example.com")
+		)
+
+	def test_coming_soon_product_cannot_be_bought(self):
+		self.account(self.a)
+		frappe.db.set_value("Abenext Product", "abenext_studio", "release_status", "Coming soon")
+		try:
+			with self.assertRaises(portal.PortalError):
+				self.as_user(self.a, portal.start_trial, plan=PLAN, site_domain="soon.portal-test.example")
+			cat = portal.public_catalogue()
+			studio = next(p for p in cat if p["product"] == "abenext_studio")
+			self.assertFalse(studio["available"])
+		finally:
+			frappe.db.set_value("Abenext Product", "abenext_studio", "release_status", "Available")
+
+	def test_public_catalogue_has_both_currencies(self):
+		studio = next(p for p in portal.public_catalogue() if p["product"] == "abenext_studio")
+		plan = next(pl for pl in studio["plans"] if pl["plan"] == PLAN)
+		self.assertEqual(plan["prices"]["PKR"], {"month": 9000.0, "year": 90000.0})
+		self.assertEqual(plan["prices"]["USD"], {"month": 35.0})
+
+	def test_trial_without_site_binds_on_first_code_and_keeps_the_trial_rule(self):
+		self.account(self.a)
+		self.account(self.b)
+		used = self.as_user(self.b, portal.start_trial, plan=PLAN, site_domain="taken.portal-test.example")[
+			"licence"
+		]
+		frappe.db.set_value("Abenext Product Licence", used, "status", "Revoked")
+		lic = self.as_user(self.a, portal.start_trial, plan=PLAN)["licence"]
+		self.assertIsNone(frappe.db.get_value("Abenext Product Licence", lic, "site_domain"))
+		with self.assertRaises(portal.PortalError):
+			self.as_user(
+				self.a, portal.get_activation_code, licence=lic, site_domain="taken.portal-test.example"
+			)
+		self.as_user(self.a, portal.get_activation_code, licence=lic, site_domain="fresh.portal-test.example")
+		self.assertEqual(
+			frappe.db.get_value("Abenext Product Licence", lic, "site_domain"), "fresh.portal-test.example"
+		)
+
+	def test_subscribe_without_site(self):
+		self.account(self.a)
+		out = self.as_user(self.a, portal.subscribe, plan=PLAN, billing_period="month")
+		self.assertTrue(out["invoice"])
+		self.assertIsNone(frappe.db.get_value("Abenext Product Licence", out["licence"], "site_domain"))
+
+	def test_terms_required_when_configured_and_recorded(self):
+		self.account(self.a)
+		frappe.db.set_single_value("Abenext Portal Settings", "terms_url", "/terms")
+		frappe.clear_document_cache("Abenext Portal Settings", "Abenext Portal Settings")
+		try:
+			with self.assertRaises(portal.PortalError):
+				self.as_user(self.a, portal.start_trial, plan=PLAN, site_domain="terms.portal-test.example")
+			lic = self.as_user(
+				self.a, portal.start_trial, plan=PLAN, site_domain="terms.portal-test.example", accept_terms=1
+			)["licence"]
+			self.assertEqual(frappe.db.get_value("Abenext Product Licence", lic, "terms_accepted_by"), self.a)
+		finally:
+			frappe.db.set_single_value("Abenext Portal Settings", "terms_url", "")
+			frappe.clear_document_cache("Abenext Portal Settings", "Abenext Portal Settings")
+
+	def test_same_request_twice_creates_one_subscription(self):
+		self.account(self.a)
+		args = {
+			"plan": PLAN,
+			"billing_period": "month",
+			"site_domain": "twice.portal-test.example",
+			"request_id": "req-" + frappe.generate_hash(length=12),
+		}
+		first = self.as_user(self.a, portal.subscribe, **args)
+		second = self.as_user(self.a, portal.subscribe, **args)
+		self.assertEqual(first, second)
+		customer = portal.customer_for_user(self.a)
+		self.assertEqual(frappe.db.count("Subscription", {"party": customer}), 1)

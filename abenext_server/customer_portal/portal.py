@@ -160,8 +160,10 @@ def _notify(recipients, subject, message):
 
 # ------------------------------------------------------------------------------------- account
 @frappe.whitelist(methods=["POST"])
-def register_account(company_name, country, phone=None):
-	"""Create the user's Customer and Contact. Currency: PKR in Pakistan, USD elsewhere."""
+def register_account(
+	company_name, country, phone=None, address_line=None, city=None, tax_id=None, billing_email=None
+):
+	"""Create the user's Customer, Contact and billing Address. Currency: PKR in Pakistan, USD elsewhere."""
 	user = _require_user()
 	if customer_for_user(user):
 		_fail(_("Your account is already set up."))
@@ -173,6 +175,12 @@ def register_account(company_name, country, phone=None):
 	if not country or not frappe.db.exists("Country", country):
 		_fail(_("Choose your country."))
 	phone = (phone or "").strip()[:40]
+	address_line, city = (address_line or "").strip()[:140], (city or "").strip()[:80]
+	tax_id, billing_email = (tax_id or "").strip()[:40], (billing_email or "").strip()[:140]
+	if billing_email and not frappe.utils.validate_email_address(billing_email):
+		_fail(_("Enter a valid billing email."))
+	if (address_line or city) and not (address_line and city):
+		_fail(_("Enter both the billing address and the city."))
 	selling = frappe.get_cached_doc("Selling Settings")
 	customer = frappe.get_doc(
 		{
@@ -182,8 +190,23 @@ def register_account(company_name, country, phone=None):
 			"customer_group": _non_group("Customer Group", selling.customer_group),
 			"territory": _non_group("Territory", selling.territory),
 			"default_currency": "PKR" if country == "Pakistan" else "USD",
+			"tax_id": tax_id or None,
 		}
 	).insert(ignore_permissions=True)
+	if address_line:
+		frappe.get_doc(
+			{
+				"doctype": "Address",
+				"address_title": company_name,
+				"address_type": "Billing",
+				"address_line1": address_line,
+				"city": city,
+				"country": country,
+				"email_id": billing_email or user,
+				"is_primary_address": 1,
+				"links": [{"link_doctype": "Customer", "link_name": customer.name}],
+			}
+		).insert(ignore_permissions=True)
 	full_name = frappe.db.get_value("User", user, "full_name") or user
 	first, _sp, last = full_name.partition(" ")
 	contact = frappe.get_doc(
@@ -202,13 +225,16 @@ def register_account(company_name, country, phone=None):
 
 
 # ---------------------------------------------------------------------------------- what to show
-def catalogue_for(currency):
-	"""Products and plans the customer can buy, with prices in their currency only."""
+def catalogue_for(currency, include_coming=False):
+	"""Products and plans with prices in one currency. Only Available products unless include_coming."""
 	out = []
+	filters = {"enabled": 1}
+	if not include_coming:
+		filters["release_status"] = "Available"
 	for product in frappe.get_all(
 		"Abenext Product",
-		filters={"enabled": 1},
-		fields=["name", "product_name", "summary"],
+		filters=filters,
+		fields=["name", "product_name", "summary", "release_status"],
 		order_by="product_name",
 	):
 		plans = []
@@ -230,16 +256,76 @@ def catalogue_for(currency):
 						"included_usage": {u.meter: cint(u.included) for u in plan.usage if not u.unlimited},
 					}
 				)
-		if plans:
+		if plans or include_coming:
 			out.append(
 				{
 					"product": product.name,
 					"name": product.product_name,
 					"summary": product.summary or "",
+					"available": product.release_status == "Available" and bool(plans),
 					"plans": plans,
 				}
 			)
 	return out
+
+
+def public_catalogue():
+	"""For the public pricing page: every enabled product with its status, and prices in PKR and USD."""
+	pkr = {p["product"]: p for p in catalogue_for("PKR", include_coming=True)}
+	usd = {p["product"]: p for p in catalogue_for("USD", include_coming=True)}
+	out = []
+	for product, row in pkr.items():
+		row = dict(row)
+		usd_plans = {pl["plan"]: pl["prices"] for pl in usd.get(product, {}).get("plans", [])}
+		row["plans"] = [
+			dict(pl, prices={"PKR": pl["prices"], "USD": usd_plans.get(pl["plan"], {})})
+			for pl in row["plans"]
+		]
+		out.append(row)
+	return out
+
+
+def terms_links():
+	s = settings()
+	return {"terms": s.terms_url or "", "privacy": s.privacy_url or "", "refund": s.refund_url or ""}
+
+
+def _check_terms(accept_terms):
+	if settings().terms_url and not cint(accept_terms):
+		_fail(_("Please accept the terms to continue."))
+	return (
+		{"terms_accepted_on": frappe.utils.now_datetime(), "terms_accepted_by": frappe.session.user}
+		if cint(accept_terms)
+		else {}
+	)
+
+
+@contextmanager
+def _once(request_id):
+	"""Same checkout request again (double click, resent form): return the first result instead of acting twice."""
+	if not request_id:
+		yield None
+		return
+	if not re.fullmatch(r"[A-Za-z0-9_.:-]{8,128}", str(request_id)):
+		_fail(_("Invalid request."))
+	key = f"abx_portal_req:{frappe.session.user}:{request_id}"
+	done = frappe.cache().get_value(key, expires=True)
+	if done and done != "pending":
+		raise _Repeat(done)
+	if not frappe.cache().set(frappe.cache().make_key(key + ":lock"), b"1", nx=True, ex=60):
+		_fail(_("We're already processing this request. Please wait a moment."))
+	box = {}
+	try:
+		yield box
+		if "result" in box:
+			frappe.cache().set_value(key, box["result"], expires_in_sec=900)
+	finally:
+		frappe.cache().delete(frappe.cache().make_key(key + ":lock"))
+
+
+class _Repeat(Exception):
+	def __init__(self, result):
+		self.result = result
 
 
 def _licence_row(lic):
@@ -397,7 +483,12 @@ def _plan(plan_name):
 		["name", "product", "enabled", "show_in_catalogue", "allow_trial"],
 		as_dict=True,
 	)
-	if not plan or not plan.enabled or not plan.show_in_catalogue:
+	if (
+		not plan
+		or not plan.enabled
+		or not plan.show_in_catalogue
+		or frappe.db.get_value("Abenext Product", plan.product, "release_status") != "Available"
+	):
 		_fail(_("This plan isn't available."))
 	return plan
 
@@ -421,7 +512,18 @@ def _check_site_free(product, site_domain, licence=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def start_trial(plan, site_domain):
+def start_trial(plan, site_domain=None, accept_terms=0, request_id=None):
+	try:
+		with _once(request_id) as box:
+			result = _start_trial(plan, site_domain, accept_terms)
+			if box is not None:
+				box["result"] = result
+			return result
+	except _Repeat as r:
+		return r.result
+
+
+def _start_trial(plan, site_domain, accept_terms):
 	customer = _require_customer()
 	days = cint(settings().trial_days)
 	p = _plan(plan)
@@ -429,14 +531,11 @@ def start_trial(plan, site_domain):
 		_fail(_("A free trial isn't available for this plan."))
 	if frappe.db.exists("Abenext Product Licence", {"customer": customer, "product": p.product}):
 		_fail(_("You've already had a licence for this product, so a new trial isn't available."))
-	site = _clean_domain(site_domain)
-	if frappe.db.exists("Abenext Product Licence", {"product": p.product, "site_domain": site}):
-		_fail(
-			_(
-				"{0} has already had a licence or trial for this product, so a new trial isn't available."
-			).format(site)
-		)
-	_check_site_free(p.product, site)
+	site = _clean_domain(site_domain) if site_domain else None
+	if site:
+		_check_trial_site(p.product, site)
+		_check_site_free(p.product, site)
+	terms = _check_terms(accept_terms)
 	lic = frappe.get_doc(
 		{
 			"doctype": "Abenext Product Licence",
@@ -446,14 +545,37 @@ def start_trial(plan, site_domain):
 			"status": "Active",
 			"site_domain": site,
 			"extended_until": add_days(nowdate(), days),
+			**terms,
 		}
 	).insert(ignore_permissions=True)
 	return {"licence": lic.name}
 
 
+def _check_trial_site(product, site, licence=None):
+	if frappe.db.exists(
+		"Abenext Product Licence", {"product": product, "site_domain": site, "name": ["!=", licence or ""]}
+	):
+		_fail(
+			_(
+				"{0} has already had a licence or trial for this product, so a new trial isn't available."
+			).format(site)
+		)
+
+
 @frappe.whitelist(methods=["POST"])
-def subscribe(plan, billing_period, site_domain=None, licence=None):
+def subscribe(plan, billing_period, site_domain=None, licence=None, accept_terms=0, request_id=None):
 	"""Start a paid subscription; the first invoice is created now. Reuses the customer's licence for the product."""
+	try:
+		with _once(request_id) as box:
+			result = _subscribe(plan, billing_period, site_domain, licence, accept_terms)
+			if box is not None:
+				box["result"] = result
+			return result
+	except _Repeat as r:
+		return r.result
+
+
+def _subscribe(plan, billing_period, site_domain, licence, accept_terms):
 	customer = _require_customer()
 	p = _plan(plan)
 	if billing_period not in ("month", "year"):
@@ -504,9 +626,9 @@ def subscribe(plan, billing_period, site_domain=None, licence=None):
 			_fail(_("This licence already has a subscription. Pay its open invoice to renew."))
 
 	site = _clean_domain(site_domain) if site_domain else (lic.site_domain if lic else None)
-	if not site:
-		_fail(_("Enter the domain of the site that will use this product."))
-	_check_site_free(p.product, site, lic.name if lic else None)
+	if site:
+		_check_site_free(p.product, site, lic.name if lic else None)
+	terms = _check_terms(accept_terms)
 
 	s = settings()
 	_ensure_receivable_account(customer, currency)
@@ -514,7 +636,7 @@ def subscribe(plan, billing_period, site_domain=None, licence=None):
 		sub = _create_subscription(customer, sub_plan, s)
 
 	if lic:
-		lic.update({"plan": p.name, "subscription": sub.name, "site_domain": site})
+		lic.update({"plan": p.name, "subscription": sub.name, "site_domain": site, **terms})
 		lic.flags.ignore_permissions = True
 		lic.save()
 	else:
@@ -527,6 +649,7 @@ def subscribe(plan, billing_period, site_domain=None, licence=None):
 				"subscription": sub.name,
 				"status": "Active",
 				"site_domain": site,
+				**terms,
 			}
 		).insert(ignore_permissions=True)
 	invoice = frappe.db.get_value(
@@ -754,6 +877,10 @@ def get_activation_code(licence, site_domain=None):
 	if not site:
 		_fail(_("Enter your site's domain."))
 	_check_site_free(lic.product, site, lic.name)
+	if not lic.site_domain:
+		if lic.extended_until and not lic.subscription:
+			_check_trial_site(lic.product, site, lic.name)
+		lic.db_set("site_domain", site)
 	if (
 		lic.installation_id
 		and site != lic.site_domain
