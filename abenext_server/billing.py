@@ -6,10 +6,13 @@
 - Paying again makes it Active at once.
 - Emails: 7 and 3 days before Valid Till, when Grace starts, when Suspended, and when Active again.
 Suspension only pauses AI features on the client; the client's ERPNext keeps working.
+"Paused by Abenext" (on_hold) is separate: billing never changes it, so a payment can't lift an admin pause (F5).
 """
 
 import frappe
 from frappe.utils import add_days, add_months, date_diff, formatdate, getdate, nowdate
+
+from abenext_server.licenses.doctype.ai_license.ai_license import grace_days
 
 REMIND_DAYS_BEFORE = (7, 3)
 
@@ -50,7 +53,7 @@ def refresh_license(name):
 	if valid_till and valid_till >= today:
 		status = "Active"
 	elif valid_till:
-		grace_end = add_days(valid_till, lic.grace_days if lic.grace_days is not None else 10)
+		grace_end = add_days(valid_till, grace_days(lic))
 		status = "Grace" if getdate(grace_end) >= today else "Suspended"
 
 	if status != old_status or valid_till != old_valid:
@@ -81,7 +84,7 @@ def send_due_reminder(name):
 
 def _email_status_change(lic, old_status):
 	if lic.status == "Grace":
-		grace_end = add_days(lic.valid_till, lic.grace_days if lic.grace_days is not None else 10)
+		grace_end = add_days(lic.valid_till, grace_days(lic))
 		_send(lic, "Abenext AI: subscription payment overdue",
 			"<p>The Abenext AI subscription for <b>%s</b> ended on <b>%s</b>.</p>"
 			"<p>AI suggestions will pause on <b>%s</b> unless payment is received. Your ERPNext and all your data keep working.</p>"

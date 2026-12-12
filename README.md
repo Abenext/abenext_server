@@ -85,3 +85,7 @@ abenext_server/
   licenses/doctype/   AI License, AI Usage Log
   licenses/workspace/ Abenext Server workspace
 ```
+
+## Engage commercial development — trust and authorization
+
+The opt-in AI License Engage entitlement uses the existing license ID, signing secret and exact customer site domain. The central service signs a route-bound grant valid for four minutes, subject to an active dated license, enabled plan, directions and bounded limits. The signing key is generated and retained only by the central server operator; distribute the corresponding public key through an authenticated release/deployment channel. Never copy the private key into a client site or repository. Signed request nonces are reserved atomically with Redis SET NX/EX. There is no paid provider request in engage.grant. Client service refresh is automatic only after explicit route acceptance. Central deployment, schema migration, signing key configuration, and integration acceptance remain required. No live call is authorized merely by installing this code.
