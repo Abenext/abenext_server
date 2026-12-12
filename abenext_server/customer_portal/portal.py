@@ -37,6 +37,11 @@ class PortalError(frappe.ValidationError):
 	pass
 
 
+def _fail(message):
+	"""Stop with a message the portal page shows to the customer."""
+	frappe.throw(message, PortalError)
+
+
 # ------------------------------------------------------------------------------------- helpers
 def settings():
 	return frappe.get_cached_doc("Abenext Portal Settings")
@@ -74,7 +79,7 @@ def _require_customer():
 	_require_user()
 	customer = customer_for_user()
 	if not customer:
-		raise PortalError(_("Set up your account first."))
+		_fail(_("Set up your account first."))
 	return customer
 
 
@@ -113,7 +118,7 @@ def _clean_domain(value):
 	value = (value or "").strip().lower().rstrip(".")
 	value = re.sub(r"^https?://", "", value).split("/")[0]
 	if not DOMAIN.match(value):
-		raise PortalError(_("Enter your ERPNext site's domain, for example erp.example.com."))
+		_fail(_("Enter your ERPNext site's domain, for example erp.example.com."))
 	return value
 
 
@@ -158,12 +163,12 @@ def register_account(company_name, country, phone=None):
 	"""Create the user's Customer and Contact. Currency: PKR in Pakistan, USD elsewhere."""
 	user = _require_user()
 	if customer_for_user(user):
-		raise PortalError(_("Your account is already set up."))
+		_fail(_("Your account is already set up."))
 	company_name = (company_name or "").strip()
 	if not 2 <= len(company_name) <= 140:
-		raise PortalError(_("Enter your company name."))
+		_fail(_("Enter your company name."))
 	if not country or not frappe.db.exists("Country", country):
-		raise PortalError(_("Choose your country."))
+		_fail(_("Choose your country."))
 	phone = (phone or "").strip()[:40]
 	selling = frappe.get_cached_doc("Selling Settings")
 	customer = frappe.get_doc(
@@ -376,7 +381,7 @@ def _plan(plan_name):
 		as_dict=True,
 	)
 	if not plan or not plan.enabled or not plan.show_in_catalogue:
-		raise PortalError(_("This plan isn't available."))
+		_fail(_("This plan isn't available."))
 	return plan
 
 
@@ -391,7 +396,7 @@ def _check_site_free(product, site_domain, licence=None):
 		},
 	)
 	if other:
-		raise PortalError(
+		_fail(
 			_("{0} already has a licence for this product. Contact us if you're moving it.").format(
 				site_domain
 			)
@@ -404,9 +409,9 @@ def start_trial(plan, site_domain):
 	days = cint(settings().trial_days)
 	p = _plan(plan)
 	if days <= 0 or not p.allow_trial:
-		raise PortalError(_("A free trial isn't available for this plan."))
+		_fail(_("A free trial isn't available for this plan."))
 	if frappe.db.exists("Abenext Product Licence", {"customer": customer, "product": p.product}):
-		raise PortalError(_("You've already had a licence for this product, so a new trial isn't available."))
+		_fail(_("You've already had a licence for this product, so a new trial isn't available."))
 	site = _clean_domain(site_domain)
 	_check_site_free(p.product, site)
 	lic = frappe.get_doc(
@@ -429,7 +434,7 @@ def subscribe(plan, billing_period, site_domain=None, licence=None):
 	customer = _require_customer()
 	p = _plan(plan)
 	if billing_period not in ("month", "year"):
-		raise PortalError(_("Choose monthly or yearly billing."))
+		_fail(_("Choose monthly or yearly billing."))
 	currency = _customer_currency(customer)
 	sub_plan = frappe.db.get_value(
 		"Abenext Plan Price",
@@ -442,7 +447,7 @@ def subscribe(plan, billing_period, site_domain=None, licence=None):
 		"subscription_plan",
 	)
 	if not sub_plan:
-		raise PortalError(_("This plan has no {0} price in {1}.").format(_(billing_period + "ly"), currency))
+		_fail(_("This plan has no {0} price in {1}.").format(_(billing_period + "ly"), currency))
 
 	if licence:
 		lic, _c = _own_licence(licence)
@@ -453,17 +458,17 @@ def subscribe(plan, billing_period, site_domain=None, licence=None):
 		)
 		lic = frappe.get_doc("Abenext Product Licence", name) if name else None
 	if lic and lic.product != p.product:
-		raise PortalError(_("That licence is for another product."))
+		_fail(_("That licence is for another product."))
 	if lic and lic.status != "Active":
-		raise PortalError(_("This licence is {0}. Contact us.").format(lic.status.lower()))
+		_fail(_("This licence is {0}. Contact us.").format(lic.status.lower()))
 	if lic and lic.subscription:
 		status = frappe.db.get_value("Subscription", lic.subscription, "status")
 		if status not in ("Cancelled", "Completed"):
-			raise PortalError(_("This licence already has a subscription. Pay its open invoice to renew."))
+			_fail(_("This licence already has a subscription. Pay its open invoice to renew."))
 
 	site = _clean_domain(site_domain) if site_domain else (lic.site_domain if lic else None)
 	if not site:
-		raise PortalError(_("Enter the domain of the site that will use this product."))
+		_fail(_("Enter the domain of the site that will use this product."))
 	_check_site_free(p.product, site, lic.name if lic else None)
 
 	s = settings()
@@ -512,7 +517,7 @@ def _ensure_receivable_account(customer, currency):
 		company,
 	):
 		frappe.log_error(title=f"Abenext portal: no {currency} receivable account in Abenext Portal Settings")
-		raise PortalError(_("Billing in {0} isn't available yet. Please contact us.").format(currency))
+		_fail(_("Billing in {0} isn't available yet. Please contact us.").format(currency))
 	if not frappe.db.exists(
 		"Party Account", {"parenttype": "Customer", "parent": customer, "company": company}
 	):
@@ -545,10 +550,10 @@ def _create_subscription(customer, sub_plan, s):
 def cancel_at_period_end(licence):
 	lic, _c = _own_licence(licence)
 	if not lic.subscription:
-		raise PortalError(_("This licence has no subscription."))
+		_fail(_("This licence has no subscription."))
 	sub = frappe.get_doc("Subscription", lic.subscription)
 	if sub.status in ("Cancelled", "Completed"):
-		raise PortalError(_("This subscription has already ended."))
+		_fail(_("This subscription has already ended."))
 	sub.cancel_at_period_end = 1
 	with _as_system():
 		sub.save()
@@ -561,21 +566,21 @@ def submit_payment_notice(invoice, reference_no, paid_on, amount, note=None):
 	"""Tell Abenext a bank transfer was made. Staff check it and record the payment."""
 	inv, customer = _own_invoice(invoice)
 	if flt(inv.outstanding_amount) <= 0.005:
-		raise PortalError(_("This invoice is already paid."))
+		_fail(_("This invoice is already paid."))
 	if frappe.db.exists("Abenext Payment Notice", {"sales_invoice": inv.name, "status": "Submitted"}):
-		raise PortalError(_("We already have your payment details for this invoice and are checking them."))
+		_fail(_("We already have your payment details for this invoice and are checking them."))
 	reference_no = (reference_no or "").strip()[:140]
 	if not reference_no:
-		raise PortalError(_("Enter the bank reference or transaction ID."))
+		_fail(_("Enter the bank reference or transaction ID."))
 	try:
 		paid = getdate(paid_on)
 	except Exception:
-		raise PortalError(_("Enter the payment date.")) from None
+		_fail(_("Enter the payment date."))
 	if paid > getdate(nowdate()) or paid < getdate(add_days(nowdate(), -60)):
-		raise PortalError(_("Enter the date the payment was made."))
+		_fail(_("Enter the date the payment was made."))
 	amount = flt(amount)
 	if amount <= 0:
-		raise PortalError(_("Enter the amount you paid."))
+		_fail(_("Enter the amount you paid."))
 
 	notice = frappe.get_doc(
 		{
@@ -598,7 +603,7 @@ def submit_payment_notice(invoice, reference_no, paid_on, amount, note=None):
 		content = upload.stream.read(PROOF_MAX + 1)
 		if ext not in PROOF_TYPES or len(content) > PROOF_MAX:
 			frappe.db.rollback()
-			raise PortalError(_("Attach a PDF, PNG or JPG up to 5 MB."))
+			_fail(_("Attach a PDF, PNG or JPG up to 5 MB."))
 		f = frappe.get_doc(
 			{
 				"doctype": "File",
@@ -698,16 +703,14 @@ def get_activation_code(licence, site_domain=None):
 	lic, _c = _own_licence(licence)
 	state, _reason, _t, _g = licensing.compute_state(lic)
 	if state == "read_only" or lic.status != "Active":
-		raise PortalError(_("This licence isn't active. Pay the open invoice to activate it."))
+		_fail(_("This licence isn't active. Pay the open invoice to activate it."))
 	site = _clean_domain(site_domain) if site_domain else lic.site_domain
 	if not site:
-		raise PortalError(_("Enter your site's domain."))
+		_fail(_("Enter your site's domain."))
 	_check_site_free(lic.product, site, lic.name)
 	limit = cint(settings().max_codes_per_day) or 5
 	today = frappe.db.count("Abenext Activation Code", {"licence": lic.name, "creation": [">=", nowdate()]})
 	if today >= limit:
-		raise PortalError(
-			_("You've reached today's limit of {0} activation codes for this licence.").format(limit)
-		)
+		_fail(_("You've reached today's limit of {0} activation codes for this licence.").format(limit))
 	code = licensing.issue_activation_code(lic.name, bound_site=site)
 	return {"code": code, "site_domain": site, "expires_in_hours": 24}
