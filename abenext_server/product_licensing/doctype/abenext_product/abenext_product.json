@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-12-12 18:40:00.000000",
- "modified": "2026-12-12 21:10:00.000000",
+ "modified": "2026-12-12 21:40:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "doctype": "DocType",
@@ -16,6 +16,7 @@
   "enabled",
   "release_status",
   "summary",
+  "highlights",
   "column_break_1",
   "grace_days",
   "offline_days",
@@ -103,6 +104,12 @@
    "default": "Coming soon",
    "in_list_view": 1,
    "description": "Available: shown with prices and can be bought or trialled. Coming soon: shown on the pricing page without a buy button."
+  },
+  {
+   "fieldname": "highlights",
+   "fieldtype": "Small Text",
+   "label": "Highlights",
+   "description": "One feature per line, shown as bullets on the pricing page. Start a line with \"Planned:\" for features not released yet."
   }
  ],
  "links": [],

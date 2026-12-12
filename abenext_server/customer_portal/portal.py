@@ -234,7 +234,7 @@ def catalogue_for(currency, include_coming=False):
 	for product in frappe.get_all(
 		"Abenext Product",
 		filters=filters,
-		fields=["name", "product_name", "summary", "release_status"],
+		fields=["name", "product_name", "summary", "highlights", "release_status"],
 		order_by="product_name",
 	):
 		plans = []
@@ -263,6 +263,10 @@ def catalogue_for(currency, include_coming=False):
 					"name": product.product_name,
 					"summary": product.summary or "",
 					"available": product.release_status == "Available" and bool(plans),
+					"released": product.release_status == "Available",
+					"highlights": [h.strip() for h in (product.highlights or "").splitlines() if h.strip()][
+						:6
+					],
 					"plans": plans,
 				}
 			)
