@@ -430,3 +430,83 @@ class TestSubscriptions(PortalCase):
 		)
 		self.as_user(self.a, portal.cancel_at_period_end, licence=out["licence"])
 		self.assertEqual(frappe.db.get_value("Subscription", out["subscription"], "cancel_at_period_end"), 1)
+
+
+class TestAbuseAndDuplicates(PortalCase):
+	def test_no_second_trial_on_the_same_site_from_another_account(self):
+		self.account(self.a)
+		self.account(self.b)
+		lic = self.as_user(self.a, portal.start_trial, plan=PLAN, site_domain="again.portal-test.example")[
+			"licence"
+		]
+		frappe.db.set_value("Abenext Product Licence", lic, "status", "Revoked")
+		with self.assertRaises(portal.PortalError):
+			self.as_user(self.b, portal.start_trial, plan=PLAN, site_domain="again.portal-test.example")
+
+	def test_one_unpaid_invoice_at_a_time(self):
+		self.account(self.a)
+		self.as_user(
+			self.a, portal.subscribe, plan=PLAN, billing_period="month", site_domain="one.portal-test.example"
+		)
+		with self.assertRaises(portal.PortalError):
+			self.as_user(
+				self.a,
+				portal.subscribe,
+				plan="engage-portal-test",
+				billing_period="month",
+				site_domain="two.portal-test.example",
+			)
+
+	def test_no_payment_entry_for_a_paid_invoice(self):
+		self.account(self.a)
+		out = self.as_user(
+			self.a, portal.subscribe, plan=PLAN, billing_period="month", site_domain="dup.portal-test.example"
+		)
+		args = {"invoice": out["invoice"], "reference_no": "TRX-DUP", "paid_on": nowdate(), "amount": 9000}
+		first = self.as_user(self.a, portal.submit_payment_notice, **args)["notice"]
+		portal.reject_payment_notice(first, "Testing")
+		second = self.as_user(self.a, portal.submit_payment_notice, **args)["notice"]
+		frappe.get_doc("Payment Entry", portal.create_payment_entry(second)).submit()
+		frappe.db.set_value("Abenext Payment Notice", first, "status", "Submitted")  # a stale duplicate
+		with self.assertRaises(frappe.ValidationError):
+			portal.create_payment_entry(first)
+		with self.assertRaises(portal.PortalError):
+			self.as_user(self.a, portal.submit_payment_notice, **args)
+
+	def test_site_move_limited_after_activation(self):
+		self.account(self.a)
+		lic = self.as_user(self.a, portal.start_trial, plan=PLAN, site_domain="first.portal-test.example")[
+			"licence"
+		]
+		frappe.db.set_value(
+			"Abenext Product Licence",
+			lic,
+			{
+				"installation_id": "11111111-1111-4111-8111-111111111111",
+				"activated_on": frappe.utils.now_datetime(),
+			},
+		)
+		self.assertTrue(
+			self.as_user(self.a, portal.get_activation_code, licence=lic)["code"], "same site is fine"
+		)
+		with self.assertRaises(portal.PortalError):
+			self.as_user(
+				self.a, portal.get_activation_code, licence=lic, site_domain="second.portal-test.example"
+			)
+		frappe.db.set_value("Abenext Product Licence", lic, "activated_on", add_days(nowdate(), -31))
+		self.assertTrue(
+			self.as_user(
+				self.a, portal.get_activation_code, licence=lic, site_domain="second.portal-test.example"
+			)["code"]
+		)
+
+	def test_invoice_pdf_only_for_its_customer(self):
+		self.account(self.a)
+		self.account(self.b)
+		out = self.as_user(
+			self.a, portal.subscribe, plan=PLAN, billing_period="month", site_domain="pdf.portal-test.example"
+		)
+		self.as_user(self.a, portal.invoice_pdf, out["invoice"])
+		self.assertTrue(frappe.local.response.filecontent.startswith(b"%PDF"))
+		with self.assertRaises(frappe.PermissionError):
+			self.as_user(self.b, portal.invoice_pdf, out["invoice"])

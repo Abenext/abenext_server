@@ -1,0 +1,304 @@
+{
+  "note": "Feature, meter and AI task IDs for licensing API v2. Each application team adds its own by pull request. The server refuses IDs that aren't listed with status 'approved'.",
+  "rules": [
+    "Feature, meter and AI task IDs are global. A meter ID shared by several products has one definition here; usage is always counted per licence, so products never share a counter.",
+    "Grants are only for paid or external operations: receive, send, schedule, ai_draft, call, sync. Never request a grant for read or for a local write. Those follow the signed entitlement, so viewing and exporting keep working when the licence is read-only.",
+    "A write to an external system (for example posting to QuickBooks) is requested as sync.",
+    "The units in a grant are the most the operation may use; settle reports what was really used.",
+    "Status 'approved' entries are loaded into the licensing server. 'proposed' entries are refused by the server until approved here."
+  ],
+  "features": {
+    "connect.automation": {
+      "product": "abenext_connect",
+      "description": "C10 Scheduled synchronization and job controls",
+      "actions": [
+        "read",
+        "write",
+        "schedule",
+        "sync"
+      ],
+      "meter": null,
+      "status": "approved"
+    },
+    "connect.chat": {
+      "product": "abenext_connect",
+      "description": "C07 Inbox, local bot and human review",
+      "actions": [
+        "read",
+        "write",
+        "receive"
+      ],
+      "meter": null,
+      "status": "approved"
+    },
+    "connect.control_center": {
+      "product": "abenext_connect",
+      "description": "C11 Customer onboarding and control center",
+      "actions": [
+        "read",
+        "write"
+      ],
+      "meter": null,
+      "status": "approved"
+    },
+    "connect.documents": {
+      "product": "abenext_connect",
+      "description": "C02 Private document intake, review, export and storage",
+      "actions": [
+        "read",
+        "write",
+        "receive"
+      ],
+      "meter": null,
+      "status": "approved"
+    },
+    "connect.files": {
+      "product": "abenext_connect",
+      "description": "C04 ShareFile and file synchronization",
+      "actions": [
+        "read",
+        "write",
+        "sync",
+        "schedule"
+      ],
+      "meter": null,
+      "status": "approved"
+    },
+    "connect.finance": {
+      "product": "abenext_connect",
+      "description": "C01 QuickBooks Desktop and Online reads, master and transaction synchronization and approved posting",
+      "actions": [
+        "read",
+        "write",
+        "sync",
+        "schedule"
+      ],
+      "meter": null,
+      "status": "approved"
+    },
+    "connect.intelligence": {
+      "product": "abenext_connect",
+      "description": "C03 Local OCR and accounting draft review",
+      "actions": [
+        "read",
+        "write",
+        "schedule"
+      ],
+      "meter": null,
+      "status": "approved"
+    },
+    "connect.mail": {
+      "product": "abenext_connect",
+      "description": "C06 Dedicated email account import and schedule",
+      "actions": [
+        "read",
+        "write",
+        "receive",
+        "schedule"
+      ],
+      "meter": null,
+      "status": "approved"
+    },
+    "connect.portal": {
+      "product": "abenext_connect",
+      "description": "C09 Customer member portal and intake",
+      "actions": [
+        "read",
+        "write",
+        "receive"
+      ],
+      "meter": null,
+      "status": "approved"
+    },
+    "connect.voice": {
+      "product": "abenext_connect",
+      "description": "C08 Connect-side handoff to Engage. Calls are placed and billed by Engage (telephony.seconds), never by Connect",
+      "actions": [
+        "read",
+        "write"
+      ],
+      "meter": null,
+      "status": "approved"
+    },
+    "connect.whatsapp": {
+      "product": "abenext_connect",
+      "description": "C05 WhatsApp channel configuration, signed inbound and status reads",
+      "actions": [
+        "read",
+        "write",
+        "receive"
+      ],
+      "meter": null,
+      "status": "approved"
+    },
+    "connect.whatsapp.public_faq_draft": {
+      "product": "abenext_connect",
+      "description": "Human-reviewed public FAQ candidate, no dispatch",
+      "actions": [
+        "ai_draft"
+      ],
+      "meter": "ai.units",
+      "status": "proposed",
+      "note": "Approved once the AI task endpoint addendum exists"
+    },
+    "connect.whatsapp.send": {
+      "product": "abenext_connect",
+      "description": "Explicit consented outbound WhatsApp reply, one accepted provider submission",
+      "actions": [
+        "send"
+      ],
+      "meter": "messages.count",
+      "status": "approved"
+    },
+    "engage.call_review": {
+      "product": "abenext_engage",
+      "description": "AI transcript summary and commitment drafts",
+      "actions": [
+        "ai_draft"
+      ],
+      "meter": "ai.units",
+      "status": "approved"
+    },
+    "engage.calls_incoming": {
+      "product": "abenext_engage",
+      "description": "Incoming AI telephone calls",
+      "actions": [
+        "receive",
+        "call"
+      ],
+      "meter": "telephony.seconds",
+      "status": "approved"
+    },
+    "engage.calls_outgoing": {
+      "product": "abenext_engage",
+      "description": "Outgoing AI telephone calls and scheduled callbacks",
+      "actions": [
+        "call",
+        "schedule"
+      ],
+      "meter": "telephony.seconds",
+      "status": "approved"
+    },
+    "engage.chat_preview": {
+      "product": "abenext_engage",
+      "description": "Provider-backed text chat and knowledge previews",
+      "actions": [
+        "ai_draft"
+      ],
+      "meter": "ai.units",
+      "status": "approved"
+    },
+    "engage.messages": {
+      "product": "abenext_engage",
+      "description": "External messaging and approved replies",
+      "actions": [
+        "receive",
+        "send"
+      ],
+      "meter": "messages.count",
+      "status": "approved"
+    },
+    "engage.provider_verification": {
+      "product": "abenext_engage",
+      "description": "Read-only external provider account and connection verification",
+      "actions": [
+        "sync"
+      ],
+      "meter": null,
+      "status": "approved"
+    },
+    "engage.voice_preview": {
+      "product": "abenext_engage",
+      "description": "Provider-backed voice and microphone previews",
+      "actions": [
+        "ai_draft"
+      ],
+      "meter": "ai.units",
+      "status": "approved"
+    }
+  },
+  "meters": {
+    "messages.count": {
+      "description": "Outbound messages accepted by a provider (WhatsApp, SMS or a provider-sent email): one unit per message submitted. Inbound messages are not counted; request their grants with units 0. Shared ID: Connect and Engage each count against their own licence",
+      "period": "month",
+      "products": [
+        "abenext_connect",
+        "abenext_engage"
+      ],
+      "status": "approved"
+    },
+    "telephony.seconds": {
+      "description": "Telephone connection time in seconds, from answer to hang-up, rounded up to the whole second",
+      "period": "month",
+      "products": [
+        "abenext_engage"
+      ],
+      "status": "approved"
+    },
+    "ai.units": {
+      "description": "AI usage: one unit per 1,000 AI provider tokens (input plus output), rounded up, at least 1 per request. Shared ID: each product counts against its own licence",
+      "period": "month",
+      "products": [
+        "abenext_connect",
+        "abenext_engage"
+      ],
+      "status": "approved"
+    }
+  },
+  "ai_tasks": {
+    "connect.whatsapp.public_faq_draft.candidate.v1": {
+      "product": "abenext_connect",
+      "input_schema": "contracts/licensing-api-v2/schemas/connect.whatsapp.public_faq_draft.candidate.v1.input.schema.json",
+      "output_schema": "contracts/licensing-api-v2/schemas/connect.whatsapp.public_faq_draft.candidate.v1.output.schema.json",
+      "human_review": true,
+      "meter": "ai.units",
+      "status": "proposed"
+    }
+  },
+  "entry_format": {
+    "features": {
+      "<product short>.<feature>": {
+        "product": "abenext_connect",
+        "description": "...",
+        "actions": [
+          "read",
+          "send"
+        ],
+        "meter": "messages.count or null",
+        "status": "proposed | approved"
+      }
+    },
+    "meters": {
+      "<area>.<unit>": {
+        "description": "...",
+        "period": "month | day",
+        "status": "proposed | approved"
+      }
+    },
+    "ai_tasks": {
+      "<product short>.<area>.<task>.v1": {
+        "product": "abenext_connect",
+        "input_schema": "path",
+        "output_schema": "path",
+        "human_review": true,
+        "meter": "ai.units",
+        "status": "proposed | approved"
+      }
+    }
+  },
+  "approvals": [
+    {
+      "date": "2026-12-12",
+      "by": "Syed Arab",
+      "sources": [
+        "abenext-platform pull request #1 (Connect)",
+        "abenext-platform pull request #2 (Engage)"
+      ],
+      "changes": [
+        "connect.voice: action 'call' removed; telephony is Engage's (telephony.seconds)",
+        "messages.count and ai.units: one shared definition each",
+        "connect.whatsapp.public_faq_draft and its AI task stay proposed until the AI task endpoint addendum"
+      ]
+    }
+  ]
+}

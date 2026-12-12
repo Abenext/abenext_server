@@ -24,6 +24,7 @@ from abenext_server.product_licensing import licensing
 DOMAIN = re.compile(r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$")
 PROOF_TYPES = {"pdf", "png", "jpg", "jpeg"}
 PROOF_MAX = 5 * 1024 * 1024
+SITE_MOVE_DAYS = 30  # a licence can move to another site from the portal at most once in this period
 STATE_LABEL = {"active": "Active", "grace": "Renewal due", "read_only": "Read-only"}
 REASON_LABEL = {
 	"expired": "Not paid",
@@ -372,6 +373,20 @@ def invoice_context(name):
 	}
 
 
+@frappe.whitelist(methods=["GET"])
+def invoice_pdf(name):
+	"""The customer's own invoice as a PDF. ERPNext's print view needs Desk print permission, which customers
+	don't have, so ownership is checked here and the standard print format is rendered as the system."""
+	inv, _customer = _own_invoice(name)
+	from frappe.utils.pdf import get_pdf
+
+	with _as_system():
+		html = frappe.get_print("Sales Invoice", inv.name)
+	frappe.local.response.filename = f"{inv.name}.pdf"
+	frappe.local.response.filecontent = get_pdf(html)
+	frappe.local.response.type = "pdf"
+
+
 # ------------------------------------------------------------------------------ trial, subscribe
 def _plan(plan_name):
 	plan = frappe.db.get_value(
@@ -413,6 +428,12 @@ def start_trial(plan, site_domain):
 	if frappe.db.exists("Abenext Product Licence", {"customer": customer, "product": p.product}):
 		_fail(_("You've already had a licence for this product, so a new trial isn't available."))
 	site = _clean_domain(site_domain)
+	if frappe.db.exists("Abenext Product Licence", {"product": p.product, "site_domain": site}):
+		_fail(
+			_(
+				"{0} has already had a licence or trial for this product, so a new trial isn't available."
+			).format(site)
+		)
 	_check_site_free(p.product, site)
 	lic = frappe.get_doc(
 		{
@@ -448,6 +469,20 @@ def subscribe(plan, billing_period, site_domain=None, licence=None):
 	)
 	if not sub_plan:
 		_fail(_("This plan has no {0} price in {1}.").format(_(billing_period + "ly"), currency))
+
+	unpaid = frappe.db.get_value(
+		"Sales Invoice",
+		{
+			"customer": customer,
+			"docstatus": 1,
+			"is_return": 0,
+			"subscription": ["is", "set"],
+			"outstanding_amount": [">", 0.005],
+		},
+		"name",
+	)
+	if unpaid:
+		_fail(_("Please pay invoice {0} first, or contact us about it.").format(unpaid))
 
 	if licence:
 		lic, _c = _own_licence(licence)
@@ -639,6 +674,15 @@ def create_payment_entry(notice):
 		frappe.throw(_("This notice is already {0}.").format(n.status.lower()))
 	if n.payment_entry and frappe.db.get_value("Payment Entry", n.payment_entry, "docstatus") == 0:
 		return n.payment_entry
+	inv = frappe.db.get_value(
+		"Sales Invoice", n.sales_invoice, ["docstatus", "outstanding_amount"], as_dict=True
+	)
+	if not inv or inv.docstatus != 1 or inv.outstanding_amount <= 0.005:
+		frappe.throw(
+			_("Invoice {0} has nothing left to pay. Reject this notice if it's a duplicate.").format(
+				n.sales_invoice
+			)
+		)
 	pe = get_payment_entry("Sales Invoice", n.sales_invoice)
 	pe.reference_no = n.reference_no
 	pe.reference_date = n.paid_on
@@ -708,6 +752,17 @@ def get_activation_code(licence, site_domain=None):
 	if not site:
 		_fail(_("Enter your site's domain."))
 	_check_site_free(lic.product, site, lic.name)
+	if (
+		lic.installation_id
+		and site != lic.site_domain
+		and lic.activated_on
+		and getdate(lic.activated_on) > getdate(add_days(nowdate(), -SITE_MOVE_DAYS))
+	):
+		_fail(
+			_(
+				"This licence was activated on {0} less than {1} days ago. Contact us to move it to another site."
+			).format(lic.site_domain, SITE_MOVE_DAYS)
+		)
 	limit = cint(settings().max_codes_per_day) or 5
 	today = frappe.db.count("Abenext Activation Code", {"licence": lic.name, "creation": [">=", nowdate()]})
 	if today >= limit:
