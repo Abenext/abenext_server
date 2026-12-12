@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-12-12 18:40:00.000000",
- "modified": "2026-12-12 18:40:00.000000",
+ "modified": "2026-12-12 21:10:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "doctype": "DocType",
@@ -32,7 +32,10 @@
   "column_break_3",
   "app_version",
   "last_seen",
-  "signing_secret"
+  "signing_secret",
+  "terms_section",
+  "terms_accepted_on",
+  "terms_accepted_by"
  ],
  "fields": [
   {
@@ -184,6 +187,24 @@
    "label": "Signing Secret",
    "read_only": 1,
    "description": "Issued at activation."
+  },
+  {
+   "fieldname": "terms_section",
+   "fieldtype": "Section Break",
+   "label": "Terms"
+  },
+  {
+   "fieldname": "terms_accepted_on",
+   "fieldtype": "Datetime",
+   "label": "Terms Accepted On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "terms_accepted_by",
+   "fieldtype": "Link",
+   "label": "Terms Accepted By",
+   "options": "User",
+   "read_only": 1
   }
  ],
  "links": [],

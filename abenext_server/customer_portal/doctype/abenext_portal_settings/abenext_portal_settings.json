@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-12-12 19:20:00.000000",
- "modified": "2026-12-12 19:20:00.000000",
+ "modified": "2026-12-12 21:10:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "doctype": "DocType",
@@ -20,7 +20,11 @@
   "receivable_account_usd",
   "bank_section",
   "bank_instructions_pkr",
-  "bank_instructions_usd"
+  "bank_instructions_usd",
+  "terms_section",
+  "terms_url",
+  "privacy_url",
+  "refund_url"
  ],
  "fields": [
   {
@@ -88,6 +92,27 @@
    "fieldname": "bank_instructions_usd",
    "fieldtype": "Small Text",
    "label": "For USD Invoices"
+  },
+  {
+   "fieldname": "terms_section",
+   "fieldtype": "Section Break",
+   "label": "Terms and policies"
+  },
+  {
+   "fieldname": "terms_url",
+   "fieldtype": "Data",
+   "label": "Terms of Service URL",
+   "description": "When set, customers must accept the terms to start a trial or subscribe."
+  },
+  {
+   "fieldname": "privacy_url",
+   "fieldtype": "Data",
+   "label": "Privacy Policy URL"
+  },
+  {
+   "fieldname": "refund_url",
+   "fieldtype": "Data",
+   "label": "Refund and Cancellation Policy URL"
   }
  ],
  "links": [],
