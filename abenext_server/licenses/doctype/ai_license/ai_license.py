@@ -1,10 +1,10 @@
 # Copyright (c) 2026, Abenext. All rights reserved.
 
 import re
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
-
 
 TOOLS = {
 	"tool_bank_rec": "bank_rec",
@@ -14,6 +14,15 @@ TOOLS = {
 	"tool_portal": "portal",
 	"tool_engage": "engage",
 }
+
+
+DEFAULT_GRACE_DAYS = 10
+
+
+def grace_days(license_doc):
+	"""Grace days after Valid Till; the same rule for billing and for every product."""
+	value = license_doc.get("grace_days")
+	return DEFAULT_GRACE_DAYS if value is None or value == "" else max(0, int(value))
 
 
 def normalize_site(url):

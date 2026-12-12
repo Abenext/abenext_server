@@ -13,6 +13,8 @@
   "status",
   "plan",
   "valid_till",
+  "on_hold",
+  "hold_reason",
   "section_tools",
   "tool_bank_rec",
   "tool_watchdog",
@@ -253,6 +255,20 @@
    "label": "Maximum Seconds per Call",
    "default": "0",
    "description": "Current grant protocol: 30–90 seconds."
+  },
+  {
+   "fieldname": "on_hold",
+   "fieldtype": "Check",
+   "label": "Paused by Abenext",
+   "default": "0",
+   "description": "Pauses every product on this licence at once. Billing and payments never lift this pause."
+  },
+  {
+   "fieldname": "hold_reason",
+   "fieldtype": "Small Text",
+   "label": "Pause Reason",
+   "depends_on": "eval:doc.on_hold",
+   "description": "Internal note; not sent to the client."
   }
  ],
  "index_web_pages_for_search": 1,

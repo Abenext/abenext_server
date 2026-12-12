@@ -2,23 +2,24 @@
 """Single entry point for client sites.
 
 Checks, in order: signed request, fresh timestamp, unused nonce, license,
-site URL, status, validity date, module, rate limit and monthly limit. Only then
-is the task run. Prompts and AI calls live only on this server.
+site URL, admin hold, status, validity date, module, rate limit and monthly limit.
+Only then is the task run. Usage is reserved atomically before the task and settled
+after it; a failed task gives its units back. Prompts and AI calls live only on this server.
 """
 
 import base64
 import datetime as dt
-import re
 import hashlib
 import hmac
 import json
+import re
 import time
 
 import frappe
 from frappe.utils import getdate, nowdate
 
 from abenext_server import ai_provider, bank_suggest, collections_draft, watchdog_explain, watchdog_summary
-from abenext_server.licenses.doctype.ai_license.ai_license import normalize_site
+from abenext_server.licenses.doctype.ai_license.ai_license import grace_days, normalize_site
 
 MAX_AGE_SECONDS = 300
 REQUESTS_PER_MINUTE = 60
@@ -46,15 +47,20 @@ class Refused(Exception):
 def process():
 	license_doc = None
 	task = None
+	reservation = None
 	try:
 		raw = frappe.request.get_data() or b""
 		license_doc, body = _verify(raw)
 		task = body.get("task")
-		result, units, usage = _run(task, body.get("payload") or {}, license_doc)
-		_count_usage(license_doc, units)
+		payload = body.get("payload") or {}
+		reservation = _reserve(license_doc, _estimate_units(task, payload))
+		result, units, usage = _run(task, payload, license_doc)
+		_settle(reservation, units)
+		reservation = None
 		_log(license_doc, task, "Success", units, usage)
 		return {"ok": True, "result": result, "license": _license_info(license_doc)}
 	except Refused as exc:
+		_release(reservation)
 		license_doc = license_doc or exc.license_doc
 		frappe.local.response.http_status_code = exc.status
 		_log(license_doc, task, "Refused", note=str(exc))
@@ -63,10 +69,12 @@ def process():
 			reply["license"] = _license_info(license_doc)
 		return reply
 	except ai_provider.ProviderError as exc:
+		_release(reservation)
 		frappe.local.response.http_status_code = 502
 		_log(license_doc, task, "Failed", note=str(exc))
 		return {"ok": False, "error": str(exc)}
 	except Exception:
+		_release(reservation)
 		frappe.log_error(title="Abenext server: request failed")
 		frappe.local.response.http_status_code = 500
 		_log(license_doc, task, "Failed", note="Unexpected error")
@@ -115,6 +123,8 @@ def _verify(raw):
 
 	if normalize_site(body.get("site_url")) != license_doc.site_url:
 		raise Refused("This license is not issued for %s." % normalize_site(body.get("site_url")), 403, license_doc)
+	if license_doc.get("on_hold"):
+		raise Refused("This license is paused by Abenext. Please contact Abenext support.", 402, license_doc)
 	if license_doc.status == "Suspended":
 		raise Refused("AI features are paused: the subscription needs attention.", 402, license_doc)
 	if license_doc.valid_till and getdate(license_doc.valid_till) < getdate(nowdate()) and license_doc.status != "Grace":
@@ -136,39 +146,104 @@ def _verify(raw):
 
 
 def _run(task, payload, license_doc):
-	"""Return (result, units, provider_usage)."""
+	"""Return (result, units, provider_usage). Units are reserved beforehand by process()."""
 	if task == "ping":
 		return {"pong": True}, 0, {}
 	if task == "engage.grant":
 		return _engage_grant(payload, license_doc), 0, {}
 	if task == "ai.ping":
-		answer, usage = ai_provider.generate_json('Reply with exactly this JSON: {"status": "ok"}', max_output_tokens=1024)
-		ok = isinstance(answer, dict) and answer.get("status") == "ok"
-		return {
-			"license_id": license_doc.name, "status": license_doc.status,
-			"valid_till": str(license_doc.valid_till or ""), "ai": "working (%s)" % usage.get("model") if ok else "unexpected answer",
-		}, 0, usage
+		return _ai_ping(license_doc)
 	if task == "bank.suggest":
-		_check_quota(license_doc, len((payload.get("lines") or [])[:bank_suggest.MAX_LINES]))
 		return bank_suggest.suggest(payload)
 	if task == "watchdog.explain":
-		_check_quota(license_doc, 1)
 		return watchdog_explain.explain(payload)
 	if task == "collections.draft":
-		_check_quota(license_doc, 1)
 		return collections_draft.draft(payload)
 	if task == "watchdog.summary":
-		_check_quota(license_doc, len((payload.get("findings") or [])[:watchdog_summary.MAX_FINDINGS]))
 		return watchdog_summary.summarize(payload)
 	raise Refused("Unknown task.", 400)
 
 
-def _check_quota(license_doc, units):
+AI_PING_CACHE_SECONDS = 600
+
+
+def _ai_ping(license_doc):
+	"""Connection test. The provider is asked at most once per licence every ten minutes (F3)."""
+	key = "abenext_ai_ping:" + license_doc.name
+	ai = frappe.cache().get_value(key, expires=True)
+	usage = {}
+	if not ai:
+		answer, usage = ai_provider.generate_json('Reply with exactly this JSON: {"status": "ok"}', max_output_tokens=1024)
+		ok = isinstance(answer, dict) and answer.get("status") == "ok"
+		ai = "working (%s)" % usage.get("model") if ok else "unexpected answer"
+		frappe.cache().set_value(key, ai, expires_in_sec=AI_PING_CACHE_SECONDS)
+	return {
+		"license_id": license_doc.name, "status": license_doc.status,
+		"valid_till": str(license_doc.valid_till or ""), "ai": ai,
+	}, 0, usage
+
+
+def _estimate_units(task, payload):
+	"""Most units a task can use, reserved before it runs. Tasks never report more than this."""
+	if not isinstance(payload, dict):
+		return 0
+	if task == "bank.suggest":
+		lines = payload.get("lines") or []
+		return len(lines[: bank_suggest.MAX_LINES]) if isinstance(lines, list) else 0
+	if task == "watchdog.summary":
+		findings = payload.get("findings") or []
+		return len(findings[: watchdog_summary.MAX_FINDINGS]) if isinstance(findings, list) else 0
+	if task in ("watchdog.explain", "collections.draft"):
+		return 1
+	return 0
+
+
+def _reserve(license_doc, units):
+	"""Atomically add units to this month's usage, or refuse if that passes the limit (F1).
+
+	One conditional UPDATE, committed at once, so parallel requests can't both pass the check
+	and no count is lost. Returns a reservation to settle or release, or None for zero units.
+	"""
+	if not units:
+		return None
 	month = nowdate()[:7]
-	used = license_doc.usage_this_month if license_doc.usage_month == month else 0
-	limit = license_doc.monthly_line_limit or 0
-	if limit and used + units > limit:
-		raise Refused("Monthly limit of %s lines reached. Upgrade the plan to continue." % limit, 402)
+	limit = int(license_doc.monthly_line_limit or 0)
+	frappe.db.sql(
+		"""update `tabAI License`
+		set usage_this_month = if(usage_month = %(month)s, usage_this_month, 0) + %(units)s,
+			usage_month = %(month)s
+		where name = %(name)s
+			and (%(limit)s = 0 or if(usage_month = %(month)s, usage_this_month, 0) + %(units)s <= %(limit)s)""",
+		{"month": month, "units": units, "name": license_doc.name, "limit": limit},
+	)
+	reserved = frappe.db._cursor.rowcount
+	frappe.db.commit()
+	if not reserved:
+		raise Refused("Monthly limit of %s lines reached. Upgrade the plan to continue." % limit, 402, license_doc)
+	return {"license": license_doc.name, "month": month, "units": units}
+
+
+def _settle(reservation, used):
+	"""Keep the units the task used; give back the rest."""
+	if reservation:
+		_give_back(reservation, reservation["units"] - min(int(used or 0), reservation["units"]))
+
+
+def _release(reservation):
+	"""The task failed or was refused: give back everything that was reserved (S2)."""
+	if reservation:
+		_give_back(reservation, reservation["units"])
+
+
+def _give_back(reservation, units):
+	if units <= 0:
+		return
+	frappe.db.sql(
+		"""update `tabAI License` set usage_this_month = greatest(usage_this_month - %(units)s, 0)
+		where name = %(name)s and usage_month = %(month)s""",
+		{"units": units, "name": reservation["license"], "month": reservation["month"]},
+	)
+	frappe.db.commit()
 
 
 def _modules(license_doc):
@@ -176,18 +251,20 @@ def _modules(license_doc):
 
 
 def _license_info(license_doc):
-	return {"status": license_doc.status, "valid_till": str(license_doc.valid_till or "") or None, "modules": _modules(license_doc)}
-
-
-def _count_usage(license_doc, units):
-	if not units:
-		return
-	month = nowdate()[:7]
-	used = license_doc.usage_this_month if license_doc.usage_month == month else 0
-	frappe.db.set_value("AI License", license_doc.name, {"usage_month": month, "usage_this_month": used + units}, update_modified=False)
+	info = {"status": license_doc.status, "valid_till": str(license_doc.valid_till or "") or None, "modules": _modules(license_doc)}
+	if license_doc.get("on_hold"):
+		info["paused"] = True
+	return info
 
 
 def _log(license_doc, task, result, units=0, usage=None, note=None):
+	if not license_doc:
+		# Unsigned or unknown-licence requests aren't stored, so nobody can grow the table (S1).
+		# A per-minute counter is kept for monitoring instead.
+		key = "abenext_refused_unknown:%s" % int(time.time() // 60)
+		frappe.cache().incrby(key, 1)
+		frappe.cache().expire(key, 3600)
+		return
 	try:
 		frappe.get_doc({
 			"doctype": "AI Usage Log",
@@ -220,7 +297,7 @@ def _engage_grant(payload, license_doc):
 	end_date = getdate(license_doc.valid_till)
 	today = getdate(nowdate())
 	if license_doc.status == "Grace":
-		end_date += dt.timedelta(days=max(0, int(license_doc.grace_days or 0)))
+		end_date += dt.timedelta(days=grace_days(license_doc))
 	if today > end_date:
 		raise Refused("Engage entitlement expired.", 402, license_doc)
 	if not license_doc.plan or not frappe.db.get_value("AI Plan", license_doc.plan, "enabled"):
