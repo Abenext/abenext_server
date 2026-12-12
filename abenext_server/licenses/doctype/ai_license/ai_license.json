@@ -34,6 +34,7 @@
   "subscription",
   "column_break_billing",
   "grace_days",
+  "extended_until",
   "billing_email",
   "last_reminder",
   "section_usage",
@@ -269,6 +270,12 @@
    "label": "Pause Reason",
    "depends_on": "eval:doc.on_hold",
    "description": "Internal note; not sent to the client."
+  },
+  {
+   "fieldname": "extended_until",
+   "fieldtype": "Date",
+   "label": "Extended Until",
+   "description": "Keeps the licence valid until this date without payment (trial or goodwill). Billing never sets Valid Till below it."
   }
  ],
  "index_web_pages_for_search": 1,

@@ -1,7 +1,9 @@
 # Copyright (c) 2026, Abenext. All rights reserved.
 """Keeps each AI License in step with its subscription, and tells the client in time.
 
-- A fully paid subscription invoice moves Valid Till to the end of that invoice's period.
+- Valid Till follows real payments: it is the end of the latest subscription invoice that is
+  fully paid and not taken back by a credit note. Cancelled invoices, cancelled payments and
+  credit notes move it back again (F4). "Extended Until" keeps a manual date (trial, goodwill).
 - After Valid Till the license is in Grace for its grace days, then Suspended.
 - Paying again makes it Active at once.
 - Emails: 7 and 3 days before Valid Till, when Grace starts, when Suspended, and when Active again.
@@ -10,7 +12,7 @@ Suspension only pauses AI features on the client; the client's ERPNext keeps wor
 """
 
 import frappe
-from frappe.utils import add_days, add_months, date_diff, formatdate, getdate, nowdate
+from frappe.utils import add_days, add_months, date_diff, flt, formatdate, getdate, nowdate
 
 from abenext_server.licenses.doctype.ai_license.ai_license import grace_days
 
@@ -28,12 +30,29 @@ def daily():
 
 
 def on_payment(doc, method=None):
-	"""Payment Entry submitted: refresh licenses whose subscription invoices it paid."""
+	"""Payment Entry submitted or cancelled: refresh licences whose subscription invoices it touched."""
 	invoices = [ref.reference_name for ref in doc.get("references") or [] if ref.reference_doctype == "Sales Invoice"]
+	_refresh_for_invoices(invoices)
+
+
+def on_invoice(doc, method=None):
+	"""Sales Invoice submitted or cancelled, including credit notes against subscription invoices."""
+	_refresh_for_invoices([doc.name] + ([doc.return_against] if doc.get("return_against") else []))
+
+
+def _refresh_for_invoices(invoices):
+	invoices = [i for i in invoices if i]
 	if not invoices:
 		return
-	subscriptions = frappe.get_all("Sales Invoice", filters={"name": ["in", invoices], "subscription": ["is", "set"]}, pluck="subscription")
-	for name in frappe.get_all("AI License", filters={"subscription": ["in", subscriptions or [""]]}, pluck="name"):
+	# A credit note points to the original invoice, which carries the subscription.
+	originals = frappe.get_all("Sales Invoice", filters={"name": ["in", invoices]}, pluck="return_against")
+	names = list({*invoices, *[o for o in originals if o]})
+	subscriptions = frappe.get_all(
+		"Sales Invoice", filters={"name": ["in", names], "subscription": ["is", "set"]}, pluck="subscription"
+	)
+	if not subscriptions:
+		return
+	for name in frappe.get_all("AI License", filters={"subscription": ["in", list(set(subscriptions))]}, pluck="name"):
 		refresh_license(name)
 
 
@@ -44,9 +63,11 @@ def refresh_license(name):
 	valid_till = old_valid
 
 	if lic.subscription:
-		paid_until = _paid_until(lic.subscription)
-		if paid_until and (not valid_till or paid_until > valid_till):
-			valid_till = paid_until
+		# Recomputed from payments each time, so it can also move back (F4).
+		dates = [d for d in (_paid_until(lic.subscription), _date(lic.get("extended_until"))) if d]
+		valid_till = max(dates) if dates else None
+	elif lic.get("extended_until") and (not valid_till or getdate(lic.extended_until) > valid_till):
+		valid_till = getdate(lic.extended_until)
 
 	status = old_status
 	today = getdate(nowdate())
@@ -55,12 +76,19 @@ def refresh_license(name):
 	elif valid_till:
 		grace_end = add_days(valid_till, grace_days(lic))
 		status = "Grace" if getdate(grace_end) >= today else "Suspended"
+	elif lic.subscription and old_valid:
+		# Its only paid period was taken back (credit note, cancelled payment): nothing is paid now.
+		status = "Suspended"
 
 	if status != old_status or valid_till != old_valid:
 		frappe.db.set_value("AI License", name, {"status": status, "valid_till": valid_till})
 	if status != old_status:
 		lic.status, lic.valid_till = status, valid_till
 		_email_status_change(lic, old_status)
+
+
+def _date(value):
+	return getdate(value) if value else None
 
 
 def send_due_reminder(name):
@@ -109,14 +137,35 @@ def _send(lic, subject, message):
 		reference_doctype="AI License", reference_name=lic.name)
 
 
+TOLERANCE = 0.005
+
+
 def _paid_until(subscription):
-	"""End date of the latest fully paid invoice of this subscription."""
+	"""End date of the latest invoice of this subscription that is really paid.
+
+	An invoice counts only if it is submitted, not itself a credit note, has nothing outstanding,
+	and credit notes against it haven't taken back its whole amount. So a refund or a full credit
+	note no longer looks paid, and a cancelled invoice or payment drops out at once (F4).
+	"""
 	invoices = frappe.get_all(
 		"Sales Invoice",
-		filters={"subscription": subscription, "docstatus": 1, "outstanding_amount": ["<=", 0.005]},
-		fields=["to_date", "posting_date"],
+		filters={"subscription": subscription, "docstatus": 1, "is_return": 0},
+		fields=["name", "grand_total", "outstanding_amount", "to_date", "posting_date"],
 		order_by="posting_date desc",
-		limit=12,
+		limit=24,
 	)
-	ends = [getdate(i.to_date) if i.to_date else getdate(add_months(i.posting_date, 1)) for i in invoices]
+	ends = []
+	for inv in invoices:
+		if flt(inv.outstanding_amount) > TOLERANCE:
+			continue
+		credited = -flt(
+			frappe.db.sql(
+				"""select sum(grand_total) from `tabSales Invoice`
+				where return_against = %s and is_return = 1 and docstatus = 1""",
+				inv.name,
+			)[0][0]
+		)
+		if flt(inv.grand_total) - credited <= TOLERANCE:
+			continue
+		ends.append(getdate(inv.to_date) if inv.to_date else getdate(add_months(inv.posting_date, 1)))
 	return max(ends) if ends else None
