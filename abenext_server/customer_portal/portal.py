@@ -165,6 +165,8 @@ def register_account(company_name, country, phone=None):
 	user = _require_user()
 	if customer_for_user(user):
 		_fail(_("Your account is already set up."))
+	if frappe.get_cached_value("User", user, "user_type") == "System User":
+		_fail(_("Staff accounts can't become portal customers. Sign in with a customer email."))
 	company_name = (company_name or "").strip()
 	if not 2 <= len(company_name) <= 140:
 		_fail(_("Enter your company name."))
