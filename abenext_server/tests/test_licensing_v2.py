@@ -548,3 +548,39 @@ class TestKeysAndCatalogue(V2Case):
 		frappe.db.commit()
 		reply, status = self.client.activate(code)
 		self.assertEqual((status, reply["error"]["code"]), (500, "INTERNAL"))
+
+
+class TestRegistrySync(V2Case):
+	def test_sync_loads_only_approved_features_and_is_repeatable(self):
+		from abenext_server.product_licensing import registry
+
+		report = registry.sync()
+		connect = {r.feature_id: r for r in frappe.get_doc("Abenext Product", "abenext_connect").features}
+		self.assertIn("connect.whatsapp.send", connect)
+		self.assertEqual(connect["connect.whatsapp.send"].meter, "messages.count")
+		self.assertNotIn("connect.whatsapp.public_faq_draft", connect, "proposed entries are not loaded")
+		self.assertNotIn("call", connect["connect.voice"].actions)
+		engage = {r.feature_id for r in frappe.get_doc("Abenext Product", "abenext_engage").features}
+		self.assertIn("engage.calls_outgoing", engage)
+		self.assertEqual(report["abenext_crm"]["features"], 0)
+		again = registry.sync()
+		self.assertTrue(all(not (v["added"] or v["removed"] or v["changed"]) for v in again.values()))
+
+	def test_integration_licence_activates_and_grants(self):
+		from abenext_server.product_licensing import registry
+
+		registry.sync()
+		site = "engage-integration.example.com"
+		out = registry.create_integration_licence("abenext_engage", site)
+		self.assertTrue(out["activation_code"].startswith("ABX-ENGA-"))
+		self.assertEqual(frappe.db.get_value("Abenext Product Licence", out["licence"], "customer"), None)
+		client = Client(self, site=site)
+		reply, status = client.activate(out["activation_code"])
+		self.assertEqual(status, 200, reply)
+		reply, status = client.grant(feature="engage.calls_outgoing", action="call", units=60)
+		self.assertEqual(status, 200, reply)
+		again = registry.create_integration_licence("abenext_engage", site)
+		self.assertEqual(again["licence"], out["licence"], "same test licence, new code")
+		frappe.db.set_value("Abenext Product Licence", self.lic.name, "site_domain", "real-customer.example.com")
+		with self.assertRaises(frappe.ValidationError):
+			registry.create_integration_licence("abenext_engage", "real-customer.example.com")

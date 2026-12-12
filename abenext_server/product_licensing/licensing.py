@@ -243,6 +243,11 @@ def hash_code(code):
 def create_activation_code(licence, bound_site=None):
 	"""Create a single-use code for this licence's product, valid 24 hours. Shown once; only a hash is kept."""
 	frappe.only_for("System Manager")
+	return issue_activation_code(licence, bound_site)
+
+
+def issue_activation_code(licence, bound_site=None):
+	"""Create the code. Callers check who may ask: Desk (System Manager) or the customer portal (owner)."""
 	lic = frappe.get_doc("Abenext Product Licence", licence)
 	prefix = frappe.db.get_value("Abenext Product", lic.product, "code_prefix")
 	groups = ["".join(secrets.choice(CROCKFORD) for _ in range(4)) for _ in range(3)]

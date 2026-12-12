@@ -1,0 +1,1 @@
+Copy of abenext-platform contracts/licensing-api-v2/registry.json at c83df9a (pull request #3).

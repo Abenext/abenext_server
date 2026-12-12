@@ -16,8 +16,8 @@ scheduler_events = {
 }
 doc_events = {
 	"Payment Entry": {
-		"on_submit": "abenext_server.billing.on_payment",
-		"on_cancel": "abenext_server.billing.on_payment",
+		"on_submit": ["abenext_server.billing.on_payment", "abenext_server.customer_portal.portal.on_payment_entry"],
+		"on_cancel": ["abenext_server.billing.on_payment", "abenext_server.customer_portal.portal.on_payment_entry"],
 	},
 	"Sales Invoice": {
 		"on_submit": "abenext_server.billing.on_invoice",

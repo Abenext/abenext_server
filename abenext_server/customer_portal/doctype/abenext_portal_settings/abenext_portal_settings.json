@@ -1,0 +1,118 @@
+{
+ "actions": [],
+ "creation": "2026-12-12 19:20:00.000000",
+ "modified": "2026-12-12 19:20:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Customer Portal",
+ "name": "Abenext Portal Settings",
+ "description": "",
+ "field_order": [
+  "company",
+  "trial_days",
+  "days_until_due",
+  "max_codes_per_day",
+  "column_break_1",
+  "staff_email",
+  "mode_of_payment",
+  "receivable_account_usd",
+  "bank_section",
+  "bank_instructions_pkr",
+  "bank_instructions_usd"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "description": "Company that issues subscription invoices."
+  },
+  {
+   "fieldname": "trial_days",
+   "fieldtype": "Int",
+   "label": "Trial Days",
+   "default": "14",
+   "description": "One trial per customer per product. 0 turns trials off."
+  },
+  {
+   "fieldname": "days_until_due",
+   "fieldtype": "Int",
+   "label": "Invoice Due After (Days)",
+   "default": "7"
+  },
+  {
+   "fieldname": "max_codes_per_day",
+   "fieldtype": "Int",
+   "label": "Activation Codes per Licence per Day",
+   "default": "5"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "staff_email",
+   "fieldtype": "Data",
+   "label": "Staff Notification Email",
+   "options": "Email",
+   "description": "Receives payment notices from customers."
+  },
+  {
+   "fieldname": "mode_of_payment",
+   "fieldtype": "Link",
+   "label": "Mode of Payment for Bank Transfers",
+   "options": "Mode of Payment"
+  },
+  {
+   "fieldname": "receivable_account_usd",
+   "fieldtype": "Link",
+   "label": "USD Receivable Account",
+   "options": "Account",
+   "description": "A Receivable account in USD (for example Debtors USD). Needed before USD customers can subscribe."
+  },
+  {
+   "fieldname": "bank_section",
+   "fieldtype": "Section Break",
+   "label": "Bank Transfer Instructions"
+  },
+  {
+   "fieldname": "bank_instructions_pkr",
+   "fieldtype": "Small Text",
+   "label": "For PKR Invoices",
+   "description": "Shown to customers on PKR invoices: bank, account title, account number or IBAN."
+  },
+  {
+   "fieldname": "bank_instructions_usd",
+   "fieldtype": "Small Text",
+   "label": "For USD Invoices"
+  }
+ ],
+ "links": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "write": 1
+  }
+ ],
+ "issingle": 1
+}
