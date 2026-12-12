@@ -510,3 +510,9 @@ class TestAbuseAndDuplicates(PortalCase):
 		self.assertTrue(frappe.local.response.filecontent.startswith(b"%PDF"))
 		with self.assertRaises(frappe.PermissionError):
 			self.as_user(self.b, portal.invoice_pdf, out["invoice"])
+
+
+class TestStaffGuard(PortalCase):
+	def test_staff_user_cannot_register_as_customer(self):
+		with self.assertRaises(portal.PortalError):
+			portal.register_account(company_name="Staff Co", country="Pakistan")  # runs as Administrator
