@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abenext.com/contracts/licensing-api-v2/schemas/grant-payload.schema.json",
+  "title": "Abenext licensing API v2: grant-payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "action",
+    "aud",
+    "customer_id",
+    "expires_at",
+    "feature",
+    "grant_id",
+    "installation_id",
+    "iss",
+    "issued_at",
+    "licence_id",
+    "meter",
+    "operation_id",
+    "payload_digest",
+    "product",
+    "reservation_id",
+    "revocation_epoch",
+    "scope_digest",
+    "site_domain",
+    "type",
+    "units",
+    "version"
+  ],
+  "properties": {
+    "type": {
+      "const": "grant"
+    },
+    "version": {
+      "const": 2
+    },
+    "iss": {
+      "const": "abenext.com"
+    },
+    "aud": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "grant_id": {
+      "type": "string",
+      "pattern": "^GR-[0-9A-Z]{20}$"
+    },
+    "reservation_id": {
+      "type": "string",
+      "pattern": "^RS-[0-9A-Z]{20}$"
+    },
+    "product": {
+      "enum": [
+        "abenext_connect",
+        "abenext_engage",
+        "abenext_crm",
+        "abenext_studio"
+      ]
+    },
+    "licence_id": {
+      "type": "string",
+      "pattern": "^ABX-LIC-[0-9]{10}$"
+    },
+    "customer_id": {
+      "type": "string",
+      "maxLength": 140
+    },
+    "installation_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "site_domain": {
+      "type": "string",
+      "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$",
+      "description": "Lowercase host name only: no scheme, port, path or trailing dot. Internationalised names in punycode."
+    },
+    "feature": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+      "description": "Registered feature ID, e.g. connect.c01_whatsapp_inbox."
+    },
+    "action": {
+      "enum": [
+        "read",
+        "write",
+        "receive",
+        "send",
+        "schedule",
+        "ai_draft",
+        "call",
+        "sync"
+      ]
+    },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{8,128}$",
+      "description": "Unique per licence. The same ID always means the same operation."
+    },
+    "scope_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase hex SHA-256."
+    },
+    "payload_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase hex SHA-256."
+    },
+    "meter": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "description": "Registered meter ID, e.g. telephony.seconds."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "units": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "revocation_epoch": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "issued_at": {
+      "type": "integer",
+      "minimum": 1700000000,
+      "description": "Unix seconds, within 300 seconds of the server clock."
+    },
+    "expires_at": {
+      "type": "integer",
+      "minimum": 1700000000,
+      "description": "Unix seconds, within 300 seconds of the server clock."
+    }
+  }
+}

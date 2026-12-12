@@ -1,0 +1,76 @@
+{
+ "actions": [],
+ "creation": "2026-12-12 18:40:00.000000",
+ "modified": "2026-12-12 18:40:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Product Licensing",
+ "name": "Abenext Signing Key",
+ "description": "Ed25519 keys that sign entitlements and grants. Private keys live only in the site configuration.",
+ "field_order": [
+  "kid",
+  "status",
+  "public_key",
+  "not_before",
+  "not_after"
+ ],
+ "fields": [
+  {
+   "fieldname": "kid",
+   "fieldtype": "Data",
+   "label": "Key ID",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Active\nRetiring\nRetired",
+   "default": "Active",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "public_key",
+   "fieldtype": "Small Text",
+   "label": "Public Key (base64)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "not_before",
+   "fieldtype": "Datetime",
+   "label": "Not Before",
+   "read_only": 1
+  },
+  {
+   "fieldname": "not_after",
+   "fieldtype": "Datetime",
+   "label": "Not After"
+  }
+ ],
+ "links": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1
+  }
+ ],
+ "autoname": "field:kid",
+ "naming_rule": "By fieldname"
+}

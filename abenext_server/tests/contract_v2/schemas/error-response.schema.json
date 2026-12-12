@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abenext.com/contracts/licensing-api-v2/schemas/error-response.schema.json",
+  "title": "Abenext licensing API v2: error-response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "error",
+    "ok"
+  ],
+  "properties": {
+    "ok": {
+      "const": false
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]+$"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "entitlement": {
+      "$ref": "signed-envelope.schema.json"
+    }
+  }
+}

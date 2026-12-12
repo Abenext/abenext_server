@@ -54,6 +54,9 @@ def _refresh_for_invoices(invoices):
 		return
 	for name in frappe.get_all("AI License", filters={"subscription": ["in", list(set(subscriptions))]}, pluck="name"):
 		refresh_license(name)
+	from abenext_server.product_licensing.licensing import refresh_for_subscriptions
+
+	refresh_for_subscriptions(set(subscriptions))
 
 
 def refresh_license(name):

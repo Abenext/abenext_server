@@ -1,0 +1,1 @@
+Copied unchanged from abenext-platform contracts/licensing-api-v2 at 8685d12. Update by copying again; never edit here.

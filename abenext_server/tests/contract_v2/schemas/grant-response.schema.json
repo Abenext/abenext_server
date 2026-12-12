@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abenext.com/contracts/licensing-api-v2/schemas/grant-response.schema.json",
+  "title": "Abenext licensing API v2: grant-response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "grant",
+    "ok"
+  ],
+  "properties": {
+    "ok": {
+      "const": true
+    },
+    "grant": {
+      "$ref": "signed-envelope.schema.json"
+    }
+  }
+}

@@ -86,6 +86,33 @@ abenext_server/
   licenses/workspace/ Abenext Server workspace
 ```
 
+## Licensing v2: Connect, Engage, CRM and Studio
+
+One complete application, one licence, one customer site. Contract: `abenext-platform`
+`docs/contracts/licensing-api-v2.md`. Abenext AI stays on v1 (`api.process`) unchanged.
+
+| Endpoint (`/api/method/abenext_server.api_v2.…`) | |
+|---|---|
+| `activate` (POST) | Activation code → licence ID, signing secret, first signed entitlement, public keys |
+| `entitlement` (POST, HMAC) | Signed entitlement: active, grace or read-only; 7-day offline validity |
+| `grant` (POST, HMAC) | Signed grant for one paid or external operation; reserves usage atomically |
+| `settle` (POST, HMAC) | used, unused or unknown (held for reconciliation) |
+| `keys` (GET) | Active and retiring Ed25519 public keys |
+| `catalogue` (GET) | Products, catalogue plans, prices and included usage; no customer data |
+
+In Desk, under the Product Licensing module:
+- **Abenext Product:** the four products, their internal features (from the platform registry) and lifetimes.
+- **Abenext Product Plan:** price, ERPNext Item and included usage per meter.
+- **Abenext Product Licence:** one per product per site. Customer and subscription (paid-through follows real
+  payments, F4 rules), "Extended Until", pause, suspend or revoke. The **Create Activation Code** button shows
+  the code once.
+- **Abenext Signing Key:** **Generate New Key** stores the private key in `site_config.json` under
+  `abenext_v2_private_keys` and retires the previous one. Back up `site_config.json` off the server afterwards.
+- **Abenext Usage Reservation / Usage Meter:** granted operations and monthly usage.
+
+Pausing, suspending, revoking, changing plan or reactivating raises the licence's revocation epoch, so older
+grants stop being accepted.
+
 ## Engage commercial development — trust and authorization
 
 The opt-in AI License Engage entitlement uses the existing license ID, signing secret and exact customer site domain. The central service signs a route-bound grant valid for four minutes, subject to an active dated license, enabled plan, directions and bounded limits. The signing key is generated and retained only by the central server operator; distribute the corresponding public key through an authenticated release/deployment channel. Never copy the private key into a client site or repository. Signed request nonces are reserved atomically with Redis SET NX/EX. There is no paid provider request in engage.grant. Client service refresh is automatic only after explicit route acceptance. Central deployment, schema migration, signing key configuration, and integration acceptance remain required. No live call is authorized merely by installing this code.

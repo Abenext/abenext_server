@@ -1,0 +1,120 @@
+{
+ "actions": [],
+ "creation": "2026-12-12 18:40:00.000000",
+ "modified": "2026-12-12 18:40:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Product Licensing",
+ "name": "Abenext Product",
+ "description": "An Abenext application licensed on its own (licensing v2).",
+ "field_order": [
+  "product_id",
+  "product_name",
+  "code_prefix",
+  "enabled",
+  "summary",
+  "column_break_1",
+  "grace_days",
+  "offline_days",
+  "grant_seconds",
+  "features_section",
+  "features"
+ ],
+ "fields": [
+  {
+   "fieldname": "product_id",
+   "fieldtype": "Data",
+   "label": "Product ID",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "abenext_connect, abenext_engage, abenext_crm or abenext_studio"
+  },
+  {
+   "fieldname": "product_name",
+   "fieldtype": "Data",
+   "label": "Product Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "code_prefix",
+   "fieldtype": "Data",
+   "label": "Activation Code Prefix",
+   "reqd": 1,
+   "length": 4,
+   "description": "CONN, ENGA, CRMX or STUD"
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "summary",
+   "fieldtype": "Small Text",
+   "label": "Public Summary",
+   "description": "Shown in the public catalogue."
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "grace_days",
+   "fieldtype": "Int",
+   "label": "Grace Days",
+   "default": "10"
+  },
+  {
+   "fieldname": "offline_days",
+   "fieldtype": "Int",
+   "label": "Offline Validity (days)",
+   "default": "7"
+  },
+  {
+   "fieldname": "grant_seconds",
+   "fieldtype": "Int",
+   "label": "Grant Lifetime (seconds)",
+   "default": "120"
+  },
+  {
+   "fieldname": "features_section",
+   "fieldtype": "Section Break",
+   "label": "Features (internal: authorisation and usage, never sold separately)"
+  },
+  {
+   "fieldname": "features",
+   "fieldtype": "Table",
+   "label": "Features",
+   "options": "Abenext Product Feature"
+  }
+ ],
+ "links": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "print": 1,
+   "share": 1
+  }
+ ],
+ "autoname": "field:product_id",
+ "naming_rule": "By fieldname",
+ "title_field": "product_name"
+}

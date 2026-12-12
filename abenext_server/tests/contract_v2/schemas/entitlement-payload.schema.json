@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abenext.com/contracts/licensing-api-v2/schemas/entitlement-payload.schema.json",
+  "title": "Abenext licensing API v2: entitlement-payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "aud",
+    "customer_id",
+    "entitlement_id",
+    "features",
+    "grace_until",
+    "installation_id",
+    "iss",
+    "issued_at",
+    "licence_id",
+    "meters",
+    "offline_valid_until",
+    "paid_through",
+    "plan",
+    "product",
+    "read_only_reason",
+    "refresh_after",
+    "revocation_epoch",
+    "site_domain",
+    "state",
+    "type",
+    "version"
+  ],
+  "properties": {
+    "type": {
+      "const": "entitlement"
+    },
+    "version": {
+      "const": 2
+    },
+    "iss": {
+      "const": "abenext.com"
+    },
+    "aud": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "entitlement_id": {
+      "type": "string",
+      "pattern": "^EN-[0-9A-Z]{20}$"
+    },
+    "product": {
+      "enum": [
+        "abenext_connect",
+        "abenext_engage",
+        "abenext_crm",
+        "abenext_studio"
+      ]
+    },
+    "licence_id": {
+      "type": "string",
+      "pattern": "^ABX-LIC-[0-9]{10}$"
+    },
+    "customer_id": {
+      "type": "string",
+      "maxLength": 140
+    },
+    "installation_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "site_domain": {
+      "type": "string",
+      "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$",
+      "description": "Lowercase host name only: no scheme, port, path or trailing dot. Internationalised names in punycode."
+    },
+    "plan": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "state": {
+      "enum": [
+        "active",
+        "grace",
+        "read_only"
+      ]
+    },
+    "read_only_reason": {
+      "enum": [
+        null,
+        "expired",
+        "paused",
+        "suspended",
+        "revoked"
+      ]
+    },
+    "paid_through": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "grace_until": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "issued_at": {
+      "type": "integer",
+      "minimum": 1700000000,
+      "description": "Unix seconds, within 300 seconds of the server clock."
+    },
+    "refresh_after": {
+      "type": "integer",
+      "minimum": 1700000000,
+      "description": "Unix seconds, within 300 seconds of the server clock."
+    },
+    "offline_valid_until": {
+      "type": "integer",
+      "minimum": 1700000000,
+      "description": "Unix seconds, within 300 seconds of the server clock."
+    },
+    "revocation_epoch": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+        "description": "Registered feature ID, e.g. connect.c01_whatsapp_inbox."
+      },
+      "uniqueItems": true
+    },
+    "meters": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "included",
+          "period",
+          "remaining",
+          "used"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$"
+          },
+          "included": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "used": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "remaining": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+ "actions": [],
+ "creation": "2026-12-12 18:40:00.000000",
+ "modified": "2026-12-12 18:40:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Product Licensing",
+ "name": "Abenext Product Feature",
+ "description": "",
+ "field_order": [
+  "feature_id",
+  "actions",
+  "meter",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "feature_id",
+   "fieldtype": "Data",
+   "label": "Feature ID",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Registered ID, e.g. engage.calls_outgoing"
+  },
+  {
+   "fieldname": "actions",
+   "fieldtype": "Data",
+   "label": "Allowed Actions",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Comma-separated: read, write, receive, send, schedule, ai_draft, call, sync"
+  },
+  {
+   "fieldname": "meter",
+   "fieldtype": "Data",
+   "label": "Meter",
+   "in_list_view": 1,
+   "description": "Meter charged by this feature, e.g. telephony.seconds. Empty: not metered"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  }
+ ],
+ "links": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "istable": 1,
+ "editable_grid": 1,
+ "permissions": []
+}

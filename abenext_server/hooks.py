@@ -10,7 +10,10 @@ app_license = "mit"
 
 # required_apps = []
 required_apps = ["erpnext"]
-scheduler_events = {"daily": ["abenext_server.billing.daily"]}
+scheduler_events = {
+	"daily": ["abenext_server.billing.daily", "abenext_server.product_licensing.licensing.daily"],
+	"hourly": ["abenext_server.product_licensing.licensing.expire_unsettled_grants"],
+}
 doc_events = {
 	"Payment Entry": {
 		"on_submit": "abenext_server.billing.on_payment",
@@ -21,8 +24,8 @@ doc_events = {
 		"on_cancel": "abenext_server.billing.on_invoice",
 	},
 }
-after_migrate = ["abenext_server.setup.ensure_plans"]
-after_install = ["abenext_server.setup.ensure_plans"]
+after_migrate = ["abenext_server.setup.ensure_plans", "abenext_server.product_licensing.licensing.ensure_products"]
+after_install = ["abenext_server.setup.ensure_plans", "abenext_server.product_licensing.licensing.ensure_products"]
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
 # 	{
