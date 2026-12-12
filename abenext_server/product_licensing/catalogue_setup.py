@@ -1,5 +1,5 @@
 # Copyright (c) 2026, Abenext. All rights reserved.
-"""One-time catalogue set-up: product descriptions, invoice Items and one standard plan per product.
+"""One-time catalogue set-up: product descriptions and highlights, invoice Items and one standard plan per product.
 
     bench --site abenext.com execute abenext_server.product_licensing.catalogue_setup.prepare_products \
         --kwargs "{'available': 'abenext_connect,abenext_engage'}"
@@ -15,24 +15,28 @@ from abenext_server.product_licensing import licensing
 
 PRODUCTS = {
 	"abenext_connect": {
+		"highlights": "QuickBooks Desktop and Online sync\nDocument intake with OCR review\nShareFile, email and WhatsApp channels\nCustomer portal for document requests",
 		"summary": "Connect QuickBooks Desktop and Online, accounting documents with OCR review, ShareFile, email, WhatsApp and a customer portal to ERPNext.",
 		"item": "ABX-CONNECT",
 		"plan": ("connect-standard", "Connect Standard"),
 		"meters": ["messages.count"],
 	},
 	"abenext_engage": {
+		"highlights": "Incoming and outgoing AI calls\nCall reviews, commitments and follow-ups\nAgent knowledge and Voice Studio",
 		"summary": "AI voice agents for incoming and outgoing calls, with call reviews, customer commitments, follow-ups and agent knowledge, recorded in ERPNext.",
 		"item": "ABX-ENGAGE",
 		"plan": ("engage-standard", "Engage Standard"),
 		"meters": ["telephony.seconds", "ai.units", "messages.count"],
 	},
 	"abenext_crm": {
+		"highlights": "Organizations, contacts and leads\nOpportunities and sales pipeline\nPlanned: quotations and Social Media Studio",
 		"summary": "Organizations, contacts, leads, opportunities and a sales pipeline for your team, built on Frappe.",
 		"item": "ABX-CRM",
 		"plan": ("crm-standard", "CRM Standard"),
 		"meters": [],
 	},
 	"abenext_studio": {
+		"highlights": "Templates, pages and components\nPublishing with rollback\nPlanned: visual editor",
 		"summary": "Build your company website from templates and components, then publish and roll back from inside ERPNext.",
 		"item": "ABX-STUDIO",
 		"plan": ("studio-standard", "Studio Standard"),
@@ -61,6 +65,9 @@ def prepare_products(available=None):
 		if not (doc.summary or "").strip():
 			doc.summary = spec["summary"]
 			done.append("description")
+		if not (doc.highlights or "").strip():
+			doc.highlights = spec["highlights"]
+			done.append("highlights")
 		if product in make_available and doc.release_status != "Available":
 			doc.release_status = "Available"
 			done.append("available")
