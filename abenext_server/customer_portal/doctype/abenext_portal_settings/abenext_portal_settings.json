@@ -24,7 +24,8 @@
   "terms_section",
   "terms_url",
   "privacy_url",
-  "refund_url"
+  "refund_url",
+  "policies"
  ],
  "fields": [
   {
@@ -113,6 +114,13 @@
    "fieldname": "refund_url",
    "fieldtype": "Data",
    "label": "Refund and Cancellation Policy URL"
+  },
+  {
+   "fieldname": "policies",
+   "fieldtype": "Table",
+   "options": "Abenext Policy",
+   "label": "Policies",
+   "description": "Each policy's page and current version. Customers accept the versions marked for registration or checkout; every acceptance is recorded in Abenext Policy Acceptance."
   }
  ],
  "links": [],

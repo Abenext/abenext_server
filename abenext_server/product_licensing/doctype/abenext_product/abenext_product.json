@@ -17,6 +17,8 @@
   "release_status",
   "summary",
   "highlights",
+  "licensing_system",
+  "open_source_url",
   "column_break_1",
   "grace_days",
   "offline_days",
@@ -110,6 +112,21 @@
    "fieldtype": "Small Text",
    "label": "Highlights",
    "description": "One feature per line, shown as bullets on the pricing page. Start a line with \"Planned:\" for features not released yet."
+  },
+  {
+   "fieldname": "licensing_system",
+   "fieldtype": "Select",
+   "label": "Licensing system",
+   "options": "Licensing v2\nAbenext AI v1",
+   "default": "Licensing v2",
+   "description": "Abenext AI keeps its own AI License, AI Plan and API v1; its portal subscriptions create AI Licenses."
+  },
+  {
+   "fieldname": "open_source_url",
+   "fieldtype": "Data",
+   "options": "URL",
+   "label": "Open-source download",
+   "description": "Optional. Shown on the website as the free option, for example the GitHub repository."
   }
  ],
  "links": [],

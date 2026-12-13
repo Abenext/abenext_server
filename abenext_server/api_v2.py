@@ -558,8 +558,12 @@ def keys():
 def catalogue():
 	"""Public products, plans, prices and included usage. Only plans marked for the catalogue; no customer data."""
 	products = []
+	# Licensing v2 products only: Abenext AI keeps its own v1 licensing and isn't part of this contract.
 	for p in frappe.get_all(
-		"Abenext Product", filters={"enabled": 1}, fields=["name", "product_name", "summary"], order_by="name"
+		"Abenext Product",
+		filters={"enabled": 1, "licensing_system": ["!=", "Abenext AI v1"]},
+		fields=["name", "product_name", "summary"],
+		order_by="name",
 	):
 		plans = []
 		for plan_name in frappe.get_all(

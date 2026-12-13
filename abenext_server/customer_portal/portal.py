@@ -19,6 +19,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, getdate, nowdate
 
+from abenext_server.customer_portal import ai_adapter
 from abenext_server.product_licensing import licensing
 
 DOMAIN = re.compile(r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$")
@@ -161,7 +162,14 @@ def _notify(recipients, subject, message):
 # ------------------------------------------------------------------------------------- account
 @frappe.whitelist(methods=["POST"])
 def register_account(
-	company_name, country, phone=None, address_line=None, city=None, tax_id=None, billing_email=None
+	company_name,
+	country,
+	phone=None,
+	address_line=None,
+	city=None,
+	tax_id=None,
+	billing_email=None,
+	accept_terms=0,
 ):
 	"""Create the user's Customer, Contact and billing Address. Currency: PKR in Pakistan, USD elsewhere."""
 	user = _require_user()
@@ -181,6 +189,8 @@ def register_account(
 		_fail(_("Enter a valid billing email."))
 	if (address_line or city) and not (address_line and city):
 		_fail(_("Enter both the billing address and the city."))
+	if required_policies("Registration") and not cint(accept_terms):
+		_fail(_("Please accept the terms to continue."))
 	selling = frappe.get_cached_doc("Selling Settings")
 	customer = frappe.get_doc(
 		{
@@ -221,6 +231,7 @@ def register_account(
 		}
 	)
 	contact.insert(ignore_permissions=True)
+	record_acceptance("Registration", "Customer", customer.name, customer.name)
 	return {"customer": customer.name, "currency": customer.default_currency}
 
 
@@ -234,7 +245,7 @@ def catalogue_for(currency, include_coming=False):
 	for product in frappe.get_all(
 		"Abenext Product",
 		filters=filters,
-		fields=["name", "product_name", "summary", "highlights", "release_status"],
+		fields=["name", "product_name", "summary", "highlights", "release_status", "licensing_system", "open_source_url"],
 		order_by="product_name",
 	):
 		plans = []
@@ -254,9 +265,10 @@ def catalogue_for(currency, include_coming=False):
 						"prices": prices,
 						"allow_trial": cint(plan.allow_trial),
 						"included_usage": {u.meter: cint(u.included) for u in plan.usage if not u.unlimited},
+						**(ai_adapter.plan_facts(plan) if plan.get("ai_plan") else {}),
 					}
 				)
-		if plans or include_coming:
+		if plans or include_coming or product.open_source_url:
 			out.append(
 				{
 					"product": product.name,
@@ -268,6 +280,8 @@ def catalogue_for(currency, include_coming=False):
 						:6
 					],
 					"plans": plans,
+					"ai": product.licensing_system == "Abenext AI v1",
+					"open_source_url": product.open_source_url or "",
 				}
 			)
 	return out
@@ -291,17 +305,53 @@ def public_catalogue():
 
 def terms_links():
 	s = settings()
-	return {"terms": s.terms_url or "", "privacy": s.privacy_url or "", "refund": s.refund_url or ""}
+	return {
+		"terms": s.terms_url or "",
+		"privacy": s.privacy_url or "",
+		"refund": s.refund_url or "",
+		"registration": required_policies("Registration"),
+		"checkout": required_policies("Checkout"),
+	}
 
 
-def _check_terms(accept_terms):
-	if settings().terms_url and not cint(accept_terms):
+def required_policies(context):
+	"""The policies a customer accepts at registration or checkout, with their current versions."""
+	return [
+		{"policy": p.policy, "title": p.title, "url": p.url, "version": p.version}
+		for p in settings().get("policies") or []
+		if p.accept_at in (context, "Registration and checkout")
+	]
+
+
+def _check_terms(accept_terms, context="Checkout"):
+	needed = bool(settings().terms_url or required_policies(context))
+	if needed and not cint(accept_terms):
 		_fail(_("Please accept the terms to continue."))
 	return (
 		{"terms_accepted_on": frappe.utils.now_datetime(), "terms_accepted_by": frappe.session.user}
 		if cint(accept_terms)
 		else {}
 	)
+
+
+def record_acceptance(context, reference_doctype=None, reference_name=None, customer=None):
+	"""Record which version of each required policy the signed-in user accepted (one row per policy)."""
+	for p in required_policies("Checkout" if context == "Trial" else context):
+		frappe.get_doc(
+			{
+				"doctype": "Abenext Policy Acceptance",
+				"user": frappe.session.user,
+				"customer": customer,
+				"policy": p["policy"],
+				"policy_title": p["title"],
+				"version": p["version"],
+				"context": context,
+				"accepted_on": frappe.utils.now_datetime(),
+				"ip_address": getattr(frappe.local, "request_ip", None),
+				"reference_doctype": reference_doctype,
+				"reference_name": reference_name,
+			}
+		).insert(ignore_permissions=True)
 
 
 @contextmanager
@@ -427,11 +477,15 @@ def portal_context():
 		inv["notice_status"] = n.status if n else None
 		inv["notice_note"] = n.staff_note if n and n.status == "Rejected" else None
 	tried = set(frappe.get_all("Abenext Product Licence", filters={"customer": customer}, pluck="product"))
+	ai_licences = ai_adapter.licence_rows(customer)
+	if ai_licences:
+		tried |= set(frappe.get_all("Abenext Product", filters={"licensing_system": "Abenext AI v1"}, pluck="name"))
 	return {
 		"customer": cust.name,
 		"customer_name": cust.customer_name,
 		"currency": currency,
 		"licences": licences,
+		"ai_licences": ai_licences,
 		"invoices": invoices,
 		"catalogue": catalogue_for(currency),
 		"trial_days": cint(settings().trial_days),
@@ -531,6 +585,8 @@ def _start_trial(plan, site_domain, accept_terms):
 	customer = _require_customer()
 	days = cint(settings().trial_days)
 	p = _plan(plan)
+	if ai_adapter.is_ai_product(p.product):
+		return ai_adapter.start_trial(p, site_domain, accept_terms)
 	if days <= 0 or not p.allow_trial:
 		_fail(_("A free trial isn't available for this plan."))
 	if frappe.db.exists("Abenext Product Licence", {"customer": customer, "product": p.product}):
@@ -552,6 +608,7 @@ def _start_trial(plan, site_domain, accept_terms):
 			**terms,
 		}
 	).insert(ignore_permissions=True)
+	record_acceptance("Trial", "Abenext Product Licence", lic.name, customer)
 	return {"licence": lic.name}
 
 
@@ -611,6 +668,10 @@ def _subscribe(plan, billing_period, site_domain, licence, accept_terms):
 	)
 	if unpaid:
 		_fail(_("Please pay invoice {0} first, or contact us about it.").format(unpaid))
+	if ai_adapter.is_ai_product(p.product):
+		result = ai_adapter.subscribe(p, billing_period, site_domain, licence, accept_terms, sub_plan, customer)
+		_invoice_email(result["invoice"])
+		return result
 
 	if licence:
 		lic, _c = _own_licence(licence)
@@ -659,6 +720,12 @@ def _subscribe(plan, billing_period, site_domain, licence, accept_terms):
 	invoice = frappe.db.get_value(
 		"Sales Invoice", {"subscription": sub.name, "docstatus": 1}, "name", order_by="creation desc"
 	)
+	record_acceptance("Checkout", "Abenext Product Licence", lic.name, customer)
+	_invoice_email(invoice)
+	return {"licence": lic.name, "subscription": sub.name, "invoice": invoice}
+
+
+def _invoice_email(invoice):
 	_notify(
 		[frappe.session.user],
 		_("Your Abenext invoice {0}").format(invoice),
@@ -667,7 +734,6 @@ def _subscribe(plan, billing_period, site_domain, licence, accept_terms):
 			"Your licence becomes active as soon as the payment is confirmed."
 		).format(invoice),
 	)
-	return {"licence": lic.name, "subscription": sub.name, "invoice": invoice}
 
 
 def _ensure_receivable_account(customer, currency):
