@@ -52,8 +52,8 @@ PRODUCTS = {
 AI_PRODUCT = "abenext_ai"
 AI_SPEC = {
 	"product_name": "Abenext AI",
-	"summary": "AI tools inside ERPNext: bank reconciliation, daily audit checks, payment reminders, a WhatsApp assistant and a customer and supplier portal. Your team approves every action.",
-	"highlights": "Bank Reconciliation with suggested entries\nAudit Watchdog daily checks and morning report\nCollections Agent payment reminders\nWhatsApp Assistant and Customer & Supplier Portal\nOpen-source ERPNext app (MIT)",
+	"summary": "AI-assisted bank reconciliation, daily audit checks and payment reminders inside ERPNext. Open source (MIT); AI suggestions with a subscription. Your team approves every action.",
+	"highlights": "Bank statements read, checked and reconciled\nAI suggestions for lines rules can't match\nAudit Watchdog daily checks and morning report\nCollections Agent payment reminders\nOpen-source ERPNext app (MIT)",
 	"open_source_url": "https://github.com/Abenext/abenext_ai",
 }
 AI_TOOLS = ("tool_bank_rec", "tool_watchdog", "tool_collections", "tool_whatsapp", "tool_portal")
