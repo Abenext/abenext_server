@@ -123,6 +123,13 @@ jobs:
         working-directory: /home/runner/frappe-bench
         run: |
           bench --site test_site set-config allow_tests true
+          # PDF rendering loads Frappe's print assets via HTTP. Serve this
+          # disposable site on the runner instead of resolving test_site in DNS.
+          bench --site test_site set-config host_name http://127.0.0.1:8000
+          bench --site test_site serve --port 8000 --noreload > "$RUNNER_TEMP/frappe-test-web.log" 2>&1 &
+          web_pid=$!
+          trap 'kill "$web_pid" 2>/dev/null || true; tail -n 40 "$RUNNER_TEMP/frappe-test-web.log"' EXIT
+          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 --max-time 5 http://127.0.0.1:8000/api/method/ping
           bench --site test_site run-tests --app abenext_server
         env:
           TYPE: server
