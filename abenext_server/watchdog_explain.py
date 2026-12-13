@@ -44,7 +44,7 @@ def explain(payload):
 		"SEVERITY": _clean(payload.get("severity"), 10),
 		"TITLE": _clean(payload.get("title"), 200),
 		"DETAILS": _clean(payload.get("details"), 600),
-		"AMOUNT": ("%.2f" % amount) if amount else "not given",
+		"AMOUNT": f"{amount:.2f}" if amount else "not given",
 		"REFERENCE": _clean(payload.get("reference"), 120),
 	}
 	prompt = PROMPT

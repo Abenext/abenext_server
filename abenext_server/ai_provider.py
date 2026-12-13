@@ -59,10 +59,10 @@ def generate_json(prompt, max_output_tokens=2048):
 				headers={"x-goog-api-key": key, "Content-Type": "application/json"},
 			)
 		except requests.Timeout as exc:
-			_log("AI provider timeout", "After %.1f s: %r" % (time.time() - started, exc))
+			_log("AI provider timeout", f"After {time.time() - started:.1f} s: {exc!r}")
 			raise ProviderError("The AI provider took too long to answer.")
 		except requests.RequestException as exc:
-			_log("AI provider unreachable", "After %.1f s: %r" % (time.time() - started, exc))
+			_log("AI provider unreachable", f"After {time.time() - started:.1f} s: {exc!r}")
 			raise ProviderError(
 				"The AI provider could not be reached from the server. See the server's Error Log."
 			)
@@ -75,13 +75,13 @@ def generate_json(prompt, max_output_tokens=2048):
 	if response.status_code != 200:
 		_log(
 			"AI provider error",
-			"HTTP %s after %.1f s: %s" % (response.status_code, time.time() - started, response.text),
+			f"HTTP {response.status_code} after {time.time() - started:.1f} s: {response.text}",
 		)
 		if response.status_code >= 500:
 			raise ProviderError("The AI provider is having problems. Try again in a few minutes.")
 		raise ProviderError(
 			PLAIN_ERRORS.get(
-				response.status_code, "The AI provider returned an error (HTTP %s)." % response.status_code
+				response.status_code, f"The AI provider returned an error (HTTP {response.status_code})."
 			)
 		)
 

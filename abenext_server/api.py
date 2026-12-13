@@ -129,7 +129,7 @@ def _verify(raw):
 
 	if normalize_site(body.get("site_url")) != license_doc.site_url:
 		raise Refused(
-			"This license is not issued for %s." % normalize_site(body.get("site_url")), 403, license_doc
+			f"This license is not issued for {normalize_site(body.get('site_url'))}.", 403, license_doc
 		)
 	if license_doc.get("on_hold"):
 		raise Refused("This license is paused by Abenext. Please contact Abenext support.", 402, license_doc)
@@ -147,9 +147,9 @@ def _verify(raw):
 		raise Refused("Unknown task.", 400)
 	module = TASKS[task]
 	if module and module not in _modules(license_doc):
-		raise Refused("The %s module is not included in this license." % module, 403, license_doc)
+		raise Refused(f"The {module} module is not included in this license.", 403, license_doc)
 
-	minute_key = "abenext_rate:%s:%s" % (license_id, int(time.time() // 60))
+	minute_key = f"abenext_rate:{license_id}:{int(time.time() // 60)}"
 	count = frappe.cache().incrby(minute_key, 1)
 	frappe.cache().expire(minute_key, 120)
 	if count > REQUESTS_PER_MINUTE:
@@ -189,7 +189,7 @@ def _ai_ping(license_doc):
 			'Reply with exactly this JSON: {"status": "ok"}', max_output_tokens=1024
 		)
 		ok = isinstance(answer, dict) and answer.get("status") == "ok"
-		ai = "working (%s)" % usage.get("model") if ok else "unexpected answer"
+		ai = f"working ({usage.get('model')})" if ok else "unexpected answer"
 		frappe.cache().set_value(key, ai, expires_in_sec=AI_PING_CACHE_SECONDS)
 	return (
 		{
@@ -240,7 +240,7 @@ def _reserve(license_doc, units):
 	frappe.db.commit()
 	if not reserved:
 		raise Refused(
-			"Monthly limit of %s lines reached. Upgrade the plan to continue." % limit, 402, license_doc
+			f"Monthly limit of {limit} lines reached. Upgrade the plan to continue.", 402, license_doc
 		)
 	return {"license": license_doc.name, "month": month, "units": units}
 
@@ -287,7 +287,7 @@ def _log(license_doc, task, result, units=0, usage=None, note=None):
 	if not license_doc:
 		# Unsigned or unknown-licence requests aren't stored, so nobody can grow the table (S1).
 		# A per-minute counter is kept for monitoring instead.
-		key = "abenext_refused_unknown:%s" % int(time.time() // 60)
+		key = f"abenext_refused_unknown:{int(time.time() // 60)}"
 		frappe.cache().incrby(key, 1)
 		frappe.cache().expire(key, 3600)
 		return

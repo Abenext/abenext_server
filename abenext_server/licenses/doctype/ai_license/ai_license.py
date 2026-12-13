@@ -57,7 +57,7 @@ class AILicense(Document):
 				not 1 <= int(self.get("engage_daily_calls") or 0) <= 20
 				or not 30 <= int(self.get("engage_max_seconds") or 0) <= 90
 			):
-				frappe.throw(_("Engage limits must be 1–20 calls/day and 30–90 seconds/call."))
+				frappe.throw(_("Engage limits must be 1-20 calls/day and 30-90 seconds/call."))
 		if self.plan and not self.custom_line_limit:
 			self.monthly_line_limit = frappe.db.get_value("AI Plan", self.plan, "monthly_line_limit") or 0
 

@@ -68,7 +68,7 @@ def draft(payload):
 	# (for example "within 3 days"), and digits that are part of the customer or company name.
 	allowed = {str(days), str(count)} | set(re.findall(r"\d+", TONES[tone]))
 	allowed |= set(
-		re.findall(r"\d+", "%s %s" % (payload.get("customer_name") or "", payload.get("company") or ""))
+		re.findall(r"\d+", f"{payload.get('customer_name') or ''} {payload.get('company') or ''}")
 	)
 	result = {}
 	for field, limit in (("subject", 150), ("body", 1500), ("closing", 600)):

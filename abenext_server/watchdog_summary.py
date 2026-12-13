@@ -39,15 +39,9 @@ def summarize(payload):
 		return {"headline": "", "summary": "", "first_actions": []}, 0, {}
 
 	lines = "\n".join(
-		"%d | %s | %s | %s | %s | %s"
-		% (
-			i,
-			_clean(f.get("severity"), 10),
-			_clean(f.get("rule"), 60),
-			_clean(f.get("title"), 140),
-			_clean(f.get("details"), 300),
-			("%.2f" % flt(f.get("amount"))) if f.get("amount") else "-",
-		)
+		f"{i} | {_clean(f.get('severity'), 10)} | {_clean(f.get('rule'), 60)} | "
+		f"{_clean(f.get('title'), 140)} | {_clean(f.get('details'), 300)} | "
+		+ (f"{flt(f.get('amount')):.2f}" if f.get("amount") else "-")
 		for i, f in enumerate(findings, 1)
 	)
 	answer, usage = ai_provider.generate_json(PROMPT.replace("FINDINGS", lines), max_output_tokens=1024)
