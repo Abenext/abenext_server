@@ -24,6 +24,14 @@
   "usage",
   "portal_section",
   "allow_trial",
+  "ai_section",
+  "ai_plan",
+  "tool_bank_rec",
+  "tool_watchdog",
+  "tool_collections",
+  "ai_col",
+  "tool_whatsapp",
+  "tool_portal",
   "prices"
  ],
  "fields": [
@@ -117,6 +125,55 @@
    "fieldtype": "Check",
    "label": "Allow Free Trial",
    "default": "1"
+  },
+  {
+   "fieldname": "ai_section",
+   "fieldtype": "Section Break",
+   "label": "Abenext AI",
+   "depends_on": "eval:doc.ai_plan || doc.product=='abenext_ai'",
+   "collapsible": 0
+  },
+  {
+   "fieldname": "ai_plan",
+   "fieldtype": "Link",
+   "options": "AI Plan",
+   "label": "AI Plan",
+   "description": "For Abenext AI only: the AI Plan (line limit) a portal subscription to this plan gives."
+  },
+  {
+   "fieldname": "tool_bank_rec",
+   "fieldtype": "Check",
+   "label": "Bank Reconciliation",
+   "depends_on": "ai_plan"
+  },
+  {
+   "fieldname": "tool_watchdog",
+   "fieldtype": "Check",
+   "label": "Audit Watchdog",
+   "depends_on": "ai_plan"
+  },
+  {
+   "fieldname": "tool_collections",
+   "fieldtype": "Check",
+   "label": "Collections Agent",
+   "depends_on": "ai_plan"
+  },
+  {
+   "fieldname": "ai_col",
+   "fieldtype": "Column Break",
+   "depends_on": "ai_plan"
+  },
+  {
+   "fieldname": "tool_whatsapp",
+   "fieldtype": "Check",
+   "label": "WhatsApp Assistant",
+   "depends_on": "ai_plan"
+  },
+  {
+   "fieldname": "tool_portal",
+   "fieldtype": "Check",
+   "label": "Customer & Supplier Portal",
+   "depends_on": "ai_plan"
   },
   {
    "fieldname": "prices",
