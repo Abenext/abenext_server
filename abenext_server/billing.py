@@ -25,13 +25,19 @@ def daily():
 			refresh_license(name)
 			send_due_reminder(name)
 		except Exception:
-			frappe.log_error(title="Abenext billing: license refresh failed", reference_doctype="AI License", reference_name=name)
+			frappe.log_error(
+				title="Abenext billing: license refresh failed",
+				reference_doctype="AI License",
+				reference_name=name,
+			)
 	frappe.db.commit()
 
 
 def on_payment(doc, method=None):
 	"""Payment Entry submitted or cancelled: refresh licences whose subscription invoices it touched."""
-	invoices = [ref.reference_name for ref in doc.get("references") or [] if ref.reference_doctype == "Sales Invoice"]
+	invoices = [
+		ref.reference_name for ref in doc.get("references") or [] if ref.reference_doctype == "Sales Invoice"
+	]
 	_refresh_for_invoices(invoices)
 
 
@@ -52,7 +58,9 @@ def _refresh_for_invoices(invoices):
 	)
 	if not subscriptions:
 		return
-	for name in frappe.get_all("AI License", filters={"subscription": ["in", list(set(subscriptions))]}, pluck="name"):
+	for name in frappe.get_all(
+		"AI License", filters={"subscription": ["in", list(set(subscriptions))]}, pluck="name"
+	):
 		refresh_license(name)
 	_refresh_product_licences(set(subscriptions))
 
@@ -116,42 +124,65 @@ def send_due_reminder(name):
 	days_left = date_diff(lic.valid_till, nowdate())
 	if days_left not in REMIND_DAYS_BEFORE:
 		return
-	key = "%s:%s" % (lic.valid_till, days_left)
+	key = f"{lic.valid_till}:{days_left}"
 	if lic.last_reminder == key:
 		return
-	_send(lic,
-		"Your Abenext AI subscription renews on %s" % formatdate(lic.valid_till),
-		"<p>Your Abenext AI subscription for <b>%s</b> is paid until <b>%s</b> (%s days from today).</p>"
-		"<p>Please settle the renewal invoice before that date so AI suggestions keep working without interruption.</p>"
-		% (lic.site_url, formatdate(lic.valid_till), days_left))
+	_send(
+		lic,
+		f"Your Abenext AI subscription renews on {formatdate(lic.valid_till)}",
+		f"<p>Your Abenext AI subscription for <b>{lic.site_url}</b> is paid until "
+		f"<b>{formatdate(lic.valid_till)}</b> ({days_left} days from today).</p>"
+		"<p>Please settle the renewal invoice before that date so AI suggestions keep working without interruption.</p>",
+	)
 	frappe.db.set_value("AI License", name, "last_reminder", key, update_modified=False)
 
 
 def _email_status_change(lic, old_status):
 	if lic.status == "Grace":
 		grace_end = add_days(lic.valid_till, grace_days(lic))
-		_send(lic, "Abenext AI: subscription payment overdue",
-			"<p>The Abenext AI subscription for <b>%s</b> ended on <b>%s</b>.</p>"
-			"<p>AI suggestions will pause on <b>%s</b> unless payment is received. Your ERPNext and all your data keep working.</p>"
-			% (lic.site_url, formatdate(lic.valid_till), formatdate(grace_end)))
+		_send(
+			lic,
+			"Abenext AI: subscription payment overdue",
+			f"<p>The Abenext AI subscription for <b>{lic.site_url}</b> ended on <b>{formatdate(lic.valid_till)}</b>.</p>"
+			f"<p>AI suggestions will pause on <b>{formatdate(grace_end)}</b> unless payment is received. "
+			"Your ERPNext and all your data keep working.</p>",
+		)
 	elif lic.status == "Suspended":
-		_send(lic, "Abenext AI: AI suggestions paused",
-			"<p>AI suggestions for <b>%s</b> are paused because the subscription is unpaid.</p>"
+		_send(
+			lic,
+			"Abenext AI: AI suggestions paused",
+			f"<p>AI suggestions for <b>{lic.site_url}</b> are paused because the subscription is unpaid.</p>"
 			"<p>Reading statements, rule matching and reconciliation still work, and your ERPNext is not affected. "
-			"AI suggestions resume as soon as payment is received.</p>" % lic.site_url)
+			"AI suggestions resume as soon as payment is received.</p>",
+		)
 	elif lic.status == "Active" and old_status in ("Grace", "Suspended"):
-		_send(lic, "Abenext AI: subscription active again",
-			"<p>Thank you. The Abenext AI subscription for <b>%s</b> is active until <b>%s</b>.</p>"
-			% (lic.site_url, formatdate(lic.valid_till)))
+		_send(
+			lic,
+			"Abenext AI: subscription active again",
+			f"<p>Thank you. The Abenext AI subscription for <b>{lic.site_url}</b> is active until "
+			f"<b>{formatdate(lic.valid_till)}</b>.</p>",
+		)
 
 
 def _send(lic, subject, message):
-	recipient = lic.billing_email or (frappe.db.get_value("Customer", lic.customer, "email_id") if lic.customer else None)
+	recipient = lic.billing_email or (
+		frappe.db.get_value("Customer", lic.customer, "email_id") if lic.customer else None
+	)
 	if not recipient:
-		frappe.log_error(title="Abenext billing: no email for license", message=subject, reference_doctype="AI License", reference_name=lic.name)
+		frappe.log_error(
+			title="Abenext billing: no email for license",
+			message=subject,
+			reference_doctype="AI License",
+			reference_name=lic.name,
+		)
 		return
-	frappe.sendmail(recipients=[recipient], subject=subject, message=message,
-		reference_doctype="AI License", reference_name=lic.name)
+	frappe.sendmail(
+		recipients=[recipient],
+		subject=subject,
+		message=message,
+		reference_doctype="AI License",
+		reference_name=lic.name,
+	)
 
 
 TOLERANCE = 0.005

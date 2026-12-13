@@ -14,7 +14,12 @@ frappe.ui.form.on("Abenext Payment Notice", {
 		}).addClass("btn-primary");
 		frm.add_custom_button(__("Reject"), () => {
 			frappe.prompt(
-				{ fieldname: "staff_note", fieldtype: "Small Text", label: __("Reason shown to the customer"), reqd: 1 },
+				{
+					fieldname: "staff_note",
+					fieldtype: "Small Text",
+					label: __("Reason shown to the customer"),
+					reqd: 1,
+				},
 				(v) =>
 					frappe.call({
 						method: "abenext_server.customer_portal.portal.reject_payment_notice",

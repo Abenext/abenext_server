@@ -103,7 +103,11 @@ def _verify(raw):
 		body = json.loads(raw)
 	except ValueError:
 		raise Refused("Invalid request body.", 400)
-	if not isinstance(body, dict) or not isinstance(body.get("site_url"), str) or not isinstance(body.get("task"), str):
+	if (
+		not isinstance(body, dict)
+		or not isinstance(body.get("site_url"), str)
+		or not isinstance(body.get("task"), str)
+	):
 		raise Refused("Invalid request body.", 400)
 	try:
 		stamp = int(body.get("timestamp") or 0)
@@ -117,17 +121,25 @@ def _verify(raw):
 	# Atomic Redis SET NX/EX, scoped to the site and license. A concurrent
 	# replay of the same signed request cannot pass this reservation.
 	cache = frappe.cache()
-	cache_key = cache.make_key("abenext_nonce:" + hashlib.sha256((license_id + "\\0" + nonce).encode()).hexdigest())
+	cache_key = cache.make_key(
+		"abenext_nonce:" + hashlib.sha256((license_id + "\\0" + nonce).encode()).hexdigest()
+	)
 	if not cache.set(cache_key, b"1", nx=True, ex=MAX_AGE_SECONDS * 2):
 		raise Refused("Repeated request.", 401)
 
 	if normalize_site(body.get("site_url")) != license_doc.site_url:
-		raise Refused("This license is not issued for %s." % normalize_site(body.get("site_url")), 403, license_doc)
+		raise Refused(
+			f"This license is not issued for {normalize_site(body.get('site_url'))}.", 403, license_doc
+		)
 	if license_doc.get("on_hold"):
 		raise Refused("This license is paused by Abenext. Please contact Abenext support.", 402, license_doc)
 	if license_doc.status == "Suspended":
 		raise Refused("AI features are paused: the subscription needs attention.", 402, license_doc)
-	if license_doc.valid_till and getdate(license_doc.valid_till) < getdate(nowdate()) and license_doc.status != "Grace":
+	if (
+		license_doc.valid_till
+		and getdate(license_doc.valid_till) < getdate(nowdate())
+		and license_doc.status != "Grace"
+	):
 		raise Refused("The license has expired.", 402, license_doc)
 
 	task = body.get("task")
@@ -135,9 +147,9 @@ def _verify(raw):
 		raise Refused("Unknown task.", 400)
 	module = TASKS[task]
 	if module and module not in _modules(license_doc):
-		raise Refused("The %s module is not included in this license." % module, 403, license_doc)
+		raise Refused(f"The {module} module is not included in this license.", 403, license_doc)
 
-	minute_key = "abenext_rate:%s:%s" % (license_id, int(time.time() // 60))
+	minute_key = f"abenext_rate:{license_id}:{int(time.time() // 60)}"
 	count = frappe.cache().incrby(minute_key, 1)
 	frappe.cache().expire(minute_key, 120)
 	if count > REQUESTS_PER_MINUTE:
@@ -173,14 +185,22 @@ def _ai_ping(license_doc):
 	ai = frappe.cache().get_value(key, expires=True)
 	usage = {}
 	if not ai:
-		answer, usage = ai_provider.generate_json('Reply with exactly this JSON: {"status": "ok"}', max_output_tokens=1024)
+		answer, usage = ai_provider.generate_json(
+			'Reply with exactly this JSON: {"status": "ok"}', max_output_tokens=1024
+		)
 		ok = isinstance(answer, dict) and answer.get("status") == "ok"
-		ai = "working (%s)" % usage.get("model") if ok else "unexpected answer"
+		ai = f"working ({usage.get('model')})" if ok else "unexpected answer"
 		frappe.cache().set_value(key, ai, expires_in_sec=AI_PING_CACHE_SECONDS)
-	return {
-		"license_id": license_doc.name, "status": license_doc.status,
-		"valid_till": str(license_doc.valid_till or ""), "ai": ai,
-	}, 0, usage
+	return (
+		{
+			"license_id": license_doc.name,
+			"status": license_doc.status,
+			"valid_till": str(license_doc.valid_till or ""),
+			"ai": ai,
+		},
+		0,
+		usage,
+	)
 
 
 def _estimate_units(task, payload):
@@ -219,7 +239,9 @@ def _reserve(license_doc, units):
 	reserved = frappe.db._cursor.rowcount
 	frappe.db.commit()
 	if not reserved:
-		raise Refused("Monthly limit of %s lines reached. Upgrade the plan to continue." % limit, 402, license_doc)
+		raise Refused(
+			f"Monthly limit of {limit} lines reached. Upgrade the plan to continue.", 402, license_doc
+		)
 	return {"license": license_doc.name, "month": month, "units": units}
 
 
@@ -251,7 +273,11 @@ def _modules(license_doc):
 
 
 def _license_info(license_doc):
-	info = {"status": license_doc.status, "valid_till": str(license_doc.valid_till or "") or None, "modules": _modules(license_doc)}
+	info = {
+		"status": license_doc.status,
+		"valid_till": str(license_doc.valid_till or "") or None,
+		"modules": _modules(license_doc),
+	}
 	if license_doc.get("on_hold"):
 		info["paused"] = True
 	return info
@@ -261,21 +287,23 @@ def _log(license_doc, task, result, units=0, usage=None, note=None):
 	if not license_doc:
 		# Unsigned or unknown-licence requests aren't stored, so nobody can grow the table (S1).
 		# A per-minute counter is kept for monitoring instead.
-		key = "abenext_refused_unknown:%s" % int(time.time() // 60)
+		key = f"abenext_refused_unknown:{int(time.time() // 60)}"
 		frappe.cache().incrby(key, 1)
 		frappe.cache().expire(key, 3600)
 		return
 	try:
-		frappe.get_doc({
-			"doctype": "AI Usage Log",
-			"license": license_doc.name if license_doc else None,
-			"task": (task or "")[:140],
-			"result": result,
-			"units": units,
-			"input_tokens": (usage or {}).get("input_tokens", 0),
-			"output_tokens": (usage or {}).get("output_tokens", 0),
-			"note": (note or "")[:500],
-		}).insert(ignore_permissions=True)
+		frappe.get_doc(
+			{
+				"doctype": "AI Usage Log",
+				"license": license_doc.name if license_doc else None,
+				"task": (task or "")[:140],
+				"result": result,
+				"units": units,
+				"input_tokens": (usage or {}).get("input_tokens", 0),
+				"output_tokens": (usage or {}).get("output_tokens", 0),
+				"note": (note or "")[:500],
+			}
+		).insert(ignore_permissions=True)
 		frappe.db.commit()
 	except Exception:
 		frappe.log_error(title="Abenext server: usage log failed")
@@ -285,7 +313,12 @@ def _engage_grant(payload, license_doc):
 	"""Issue only the existing short-lived, route-bound Engage grant contract."""
 	if not license_doc.get("tool_engage") or "engage" not in _modules(license_doc):
 		raise Refused("Engage entitlement is disabled.", 403, license_doc)
-	if not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?", license_doc.site_url or "") or "." not in license_doc.site_url or ".." in license_doc.site_url or len(license_doc.site_url) > 253:
+	if (
+		not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?", license_doc.site_url or "")
+		or "." not in license_doc.site_url
+		or ".." in license_doc.site_url
+		or len(license_doc.site_url) > 253
+	):
 		raise Refused("Engage requires a valid exact site domain.", 403, license_doc)
 	if not isinstance(payload, dict) or set(payload) != {"route_digest"}:
 		raise Refused("Exact Engage route required.", 400)
@@ -302,22 +335,31 @@ def _engage_grant(payload, license_doc):
 		raise Refused("Engage entitlement expired.", 402, license_doc)
 	if not license_doc.plan or not frappe.db.get_value("AI Plan", license_doc.plan, "enabled"):
 		raise Refused("Active Engage plan required.", 403, license_doc)
-	directions = [direction for direction in ("incoming", "outgoing") if license_doc.get("engage_" + direction)]
+	directions = [
+		direction for direction in ("incoming", "outgoing") if license_doc.get("engage_" + direction)
+	]
 	daily = int(license_doc.get("engage_daily_calls") or 0)
 	seconds = int(license_doc.get("engage_max_seconds") or 0)
 	if not directions or not 1 <= daily <= 20 or not 30 <= seconds <= 90:
 		raise Refused("Engage entitlement limits are not configured.", 403, license_doc)
 	try:
 		from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
 		key = base64.b64decode(frappe.conf.get("abenext_engage_grant_private_key") or "", validate=True)
 		signer = Ed25519PrivateKey.from_private_bytes(key)
 	except Exception:
 		raise Refused("Engage signing service unavailable.", 503) from None
 	now = dt.datetime.now(dt.timezone.utc)
-	grant = {"product": "abenext_engage", "site": license_doc.site_url,
-		"route_digest": digest, "not_before": now.isoformat(),
-		"expires": (now + dt.timedelta(minutes=4)).isoformat(), "directions": directions,
-		"max_daily_calls": daily, "max_seconds": seconds,
-		"artifacts": bool(license_doc.get("engage_artifacts"))}
+	grant = {
+		"product": "abenext_engage",
+		"site": license_doc.site_url,
+		"route_digest": digest,
+		"not_before": now.isoformat(),
+		"expires": (now + dt.timedelta(minutes=4)).isoformat(),
+		"directions": directions,
+		"max_daily_calls": daily,
+		"max_seconds": seconds,
+		"artifacts": bool(license_doc.get("engage_artifacts")),
+	}
 	canonical = json.dumps(grant, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
 	return {"grant": grant, "signature": base64.b64encode(signer.sign(canonical)).decode("ascii")}

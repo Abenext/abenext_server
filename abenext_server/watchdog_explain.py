@@ -40,9 +40,12 @@ def explain(payload):
 	"""Return (result, units, usage). One unit per explanation."""
 	amount = flt(payload.get("amount"))
 	facts = {
-		"RULE": _clean(payload.get("rule"), 60), "SEVERITY": _clean(payload.get("severity"), 10),
-		"TITLE": _clean(payload.get("title"), 200), "DETAILS": _clean(payload.get("details"), 600),
-		"AMOUNT": ("%.2f" % amount) if amount else "not given", "REFERENCE": _clean(payload.get("reference"), 120),
+		"RULE": _clean(payload.get("rule"), 60),
+		"SEVERITY": _clean(payload.get("severity"), 10),
+		"TITLE": _clean(payload.get("title"), 200),
+		"DETAILS": _clean(payload.get("details"), 600),
+		"AMOUNT": f"{amount:.2f}" if amount else "not given",
+		"REFERENCE": _clean(payload.get("reference"), 120),
 	}
 	prompt = PROMPT
 	for key, value in facts.items():
@@ -53,6 +56,7 @@ def explain(payload):
 
 	source = " ".join(facts.values())
 	allowed = set(re.findall(r"\d+", source.replace(",", "")))
+
 	def ok(text):
 		return set(re.findall(r"\d+", text.replace(",", ""))) <= allowed
 
@@ -61,4 +65,8 @@ def explain(payload):
 	actions = [_clean(x, 200) for x in (answer.get("actions") or [])[:4] if isinstance(x, str)]
 	if not summary or not ok(summary):
 		return {"summary": "", "why": [], "actions": []}, 1, usage
-	return {"summary": summary, "why": [w for w in why if ok(w)], "actions": [a for a in actions if ok(a)]}, 1, usage
+	return (
+		{"summary": summary, "why": [w for w in why if ok(w)], "actions": [a for a in actions if ok(a)]},
+		1,
+		usage,
+	)

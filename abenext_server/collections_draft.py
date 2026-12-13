@@ -15,7 +15,10 @@ TONES = {
 	"Firm": "polite but firm; ask for payment within 7 days or an explanation",
 	"Final notice": "serious and direct but respectful; ask for payment within 3 days or a call today",
 }
-LANGUAGES = {"English": "plain business English", "Roman Urdu": "Roman Urdu (Urdu written in English letters), polite business tone"}
+LANGUAGES = {
+	"English": "plain business English",
+	"Roman Urdu": "Roman Urdu (Urdu written in English letters), polite business tone",
+}
 
 PROMPT = """Write a short payment reminder email for a business in Pakistan.
 
@@ -49,10 +52,14 @@ def draft(payload):
 	language = payload.get("language") if payload.get("language") in LANGUAGES else "English"
 	days = int(payload.get("oldest_days") or 0)
 	count = int(payload.get("invoice_count") or 0)
-	prompt = (PROMPT.replace("CUSTOMER", _clean(payload.get("customer_name"), 140))
+	prompt = (
+		PROMPT.replace("CUSTOMER", _clean(payload.get("customer_name"), 140))
 		.replace("COMPANY", _clean(payload.get("company"), 140))
-		.replace("COUNT", str(count)).replace("DAYS", str(days))
-		.replace("TONE", TONES[tone]).replace("LANGUAGE", LANGUAGES[language]))
+		.replace("COUNT", str(count))
+		.replace("DAYS", str(days))
+		.replace("TONE", TONES[tone])
+		.replace("LANGUAGE", LANGUAGES[language])
+	)
 	answer, usage = ai_provider.generate_json(prompt, max_output_tokens=800)
 	if not isinstance(answer, dict):
 		return {}, 1, usage
@@ -60,7 +67,7 @@ def draft(payload):
 	# Numbers the AI may use: the days overdue, the invoice count, the deadlines named in the tone
 	# (for example "within 3 days"), and digits that are part of the customer or company name.
 	allowed = {str(days), str(count)} | set(re.findall(r"\d+", TONES[tone]))
-	allowed |= set(re.findall(r"\d+", "%s %s" % (payload.get("customer_name") or "", payload.get("company") or "")))
+	allowed |= set(re.findall(r"\d+", f"{payload.get('customer_name') or ''} {payload.get('company') or ''}"))
 	result = {}
 	for field, limit in (("subject", 150), ("body", 1500), ("closing", 600)):
 		text = str(answer.get(field) or "").strip()[:limit]

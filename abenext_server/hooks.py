@@ -16,16 +16,28 @@ scheduler_events = {
 }
 doc_events = {
 	"Payment Entry": {
-		"on_submit": ["abenext_server.billing.on_payment", "abenext_server.customer_portal.portal.on_payment_entry"],
-		"on_cancel": ["abenext_server.billing.on_payment", "abenext_server.customer_portal.portal.on_payment_entry"],
+		"on_submit": [
+			"abenext_server.billing.on_payment",
+			"abenext_server.customer_portal.portal.on_payment_entry",
+		],
+		"on_cancel": [
+			"abenext_server.billing.on_payment",
+			"abenext_server.customer_portal.portal.on_payment_entry",
+		],
 	},
 	"Sales Invoice": {
 		"on_submit": "abenext_server.billing.on_invoice",
 		"on_cancel": "abenext_server.billing.on_invoice",
 	},
 }
-after_migrate = ["abenext_server.setup.ensure_plans", "abenext_server.product_licensing.licensing.ensure_products"]
-after_install = ["abenext_server.setup.ensure_plans", "abenext_server.product_licensing.licensing.ensure_products"]
+after_migrate = [
+	"abenext_server.setup.ensure_plans",
+	"abenext_server.product_licensing.licensing.ensure_products",
+]
+after_install = [
+	"abenext_server.setup.ensure_plans",
+	"abenext_server.product_licensing.licensing.ensure_products",
+]
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
 # 	{
@@ -262,4 +274,3 @@ after_install = ["abenext_server.setup.ensure_plans", "abenext_server.product_li
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
-

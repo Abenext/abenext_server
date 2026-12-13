@@ -581,6 +581,94 @@ class TestRegistrySync(V2Case):
 		self.assertEqual(status, 200, reply)
 		again = registry.create_integration_licence("abenext_engage", site)
 		self.assertEqual(again["licence"], out["licence"], "same test licence, new code")
-		frappe.db.set_value("Abenext Product Licence", self.lic.name, "site_domain", "real-customer.example.com")
+		frappe.db.set_value(
+			"Abenext Product Licence", self.lic.name, "site_domain", "real-customer.example.com"
+		)
 		with self.assertRaises(frappe.ValidationError):
 			registry.create_integration_licence("abenext_engage", "real-customer.example.com")
+
+
+class TestConnectScopeAndPlan(V2Case):
+	"""Exercise the actual Connect grant endpoint with centrally provisioned rights."""
+
+	def setUp(self):
+		super().setUp()
+		from abenext_server.product_licensing import registry
+
+		registry.sync()
+		self.connect_scope = ref.scope_digest("company", "a" * 64)
+		self.connect_plan = "connect-scope-test"
+		values = {
+			"plan_id": self.connect_plan,
+			"plan_name": "Connect scope test",
+			"product": "abenext_connect",
+			"enabled": 1,
+			"connect_feature_ids": "connect.finance",
+		}
+		if frappe.db.exists("Abenext Product Plan", self.connect_plan):
+			plan = frappe.get_doc("Abenext Product Plan", self.connect_plan)
+			plan.update(values)
+			plan.save(ignore_permissions=True)
+		else:
+			frappe.get_doc({"doctype": "Abenext Product Plan", **values}).insert(ignore_permissions=True)
+		self.lic = frappe.get_doc(
+			{
+				"doctype": "Abenext Product Licence",
+				"product": "abenext_connect",
+				"plan": self.connect_plan,
+				"extended_until": add_days(nowdate(), 30),
+				"connect_scope_digests": self.connect_scope,
+			}
+		).insert(ignore_permissions=True)
+		frappe.db.commit()
+		self.client = Client(self, site="connect-scope-test.example.com", product="abenext_connect")
+		self.activated()
+
+	def grant(self, scope=None, feature="connect.finance", operation_id=None):
+		body = self.client.body(
+			feature=feature,
+			action="sync",
+			operation_id=operation_id or "op-" + uuid.uuid4().hex,
+			scope_digest=scope or self.connect_scope,
+			payload_digest="b" * 64,
+		)
+		return self.client.signed(api_v2.grant, body)
+
+	def test_scope_plan_and_settlement_after_revocation(self):
+		self.assertEqual(self.client.entitlement["payload"]["features"], ["connect.finance"])
+		reply, status = self.grant(scope="c" * 64)
+		self.assertEqual((status, reply["error"]["code"]), (403, "INSTALLATION_MISMATCH"))
+		reply, status = self.grant(feature="connect.files")
+		self.assertEqual((status, reply["error"]["code"]), (403, "FEATURE_NOT_IN_PLAN"))
+		self.assertEqual(frappe.db.count("Abenext Usage Reservation", {"licence": self.lic.name}), 0)
+		reply, status = self.grant(operation_id="connect-test-001")
+		self.assertEqual(status, 200, reply)
+		grant = reply["grant"]
+		doc = frappe.get_doc("Abenext Product Licence", self.lic.name)
+		epoch = doc.revocation_epoch or 0
+		doc.connect_scope_digests = "c" * 64
+		doc.save(ignore_permissions=True)
+		frappe.db.commit()
+		self.client.refresh()
+		self.assertGreater(self.client.entitlement["payload"]["revocation_epoch"], epoch)
+		self.assertEqual(self.grant(operation_id="connect-test-001")[1], 403)
+		self.assertEqual(self.client.settle(grant, "used", 0)[1], 200)
+
+	def test_no_replay_of_finalized_operation(self):
+		reply, status = self.grant(operation_id="connect-test-002")
+		self.assertEqual(status, 200, reply)
+		self.assertEqual(self.client.settle(reply["grant"], "unknown")[1], 200)
+		error, status = self.grant(operation_id="connect-test-002")
+		self.assertEqual((status, error["error"]["code"]), (409, "GRANT_ALREADY_SETTLED"))
+
+	def test_plan_change_revokes_and_filters_entitlement(self):
+		epoch = self.client.entitlement["payload"]["revocation_epoch"]
+		plan = frappe.get_doc("Abenext Product Plan", self.connect_plan)
+		plan.connect_feature_ids = ""
+		plan.save(ignore_permissions=True)
+		frappe.db.commit()
+		self.client.refresh()
+		self.assertEqual(self.client.entitlement["payload"]["features"], [])
+		self.assertGreater(self.client.entitlement["payload"]["revocation_epoch"], epoch)
+		reply, status = self.grant()
+		self.assertEqual((status, reply["error"]["code"]), (403, "FEATURE_NOT_IN_PLAN"))

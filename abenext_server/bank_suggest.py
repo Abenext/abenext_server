@@ -50,15 +50,36 @@ def suggest(payload):
 	if not lines or not entries:
 		return {"matches": []}, 0, {}
 
-	prompt = PROMPT.replace("LINES", "\n".join(
-		"%s | %s | %s | %.2f | %s" % (_clean(l.get("id"), 40), _clean(l.get("date"), 10), _clean(l.get("direction"), 3),
-			flt(l.get("amount")), _clean(l.get("description"), 300))
-		for l in lines
-	)).replace("ENTRIES", "\n".join(
-		"%s | %s | %s | %.2f | %s | %s" % (_clean(e.get("id"), 80), _clean(e.get("date"), 10), _clean(e.get("direction"), 3),
-			flt(e.get("amount")), _clean(e.get("party"), 140), _clean(e.get("reference"), 140))
-		for e in entries
-	))
+	prompt = PROMPT.replace(
+		"LINES",
+		"\n".join(
+			" | ".join(
+				(
+					_clean(l.get("id"), 40),
+					_clean(l.get("date"), 10),
+					_clean(l.get("direction"), 3),
+					f"{flt(l.get('amount')):.2f}",
+					_clean(l.get("description"), 300),
+				)
+			)
+			for l in lines
+		),
+	).replace(
+		"ENTRIES",
+		"\n".join(
+			" | ".join(
+				(
+					_clean(e.get("id"), 80),
+					_clean(e.get("date"), 10),
+					_clean(e.get("direction"), 3),
+					f"{flt(e.get('amount')):.2f}",
+					_clean(e.get("party"), 140),
+					_clean(e.get("reference"), 140),
+				)
+			)
+			for e in entries
+		),
+	)
 
 	answer, usage = ai_provider.generate_json(prompt, max_output_tokens=4096)
 	return {"matches": check(answer, lines, entries)}, len(lines), usage
@@ -70,7 +91,7 @@ def check(answer, lines, entries):
 	by_entry = {str(e.get("id")): e for e in entries}
 	used_entries, used_lines, accepted = set(), set(), []
 	proposals = answer.get("matches") if isinstance(answer, dict) else None
-	for proposal in (proposals or [])[:len(lines)]:
+	for proposal in (proposals or [])[: len(lines)]:
 		if not isinstance(proposal, dict):
 			continue
 		line_id = str(proposal.get("line"))
@@ -94,12 +115,14 @@ def check(answer, lines, entries):
 			confidence = int(proposal.get("confidence") or MIN_CONFIDENCE)
 		except (TypeError, ValueError):
 			confidence = MIN_CONFIDENCE
-		accepted.append({
-			"line": line_id,
-			"entries": ids,
-			"confidence": max(MIN_CONFIDENCE, min(MAX_CONFIDENCE, confidence)),
-			"reason": _clean(proposal.get("reason"), 200),
-		})
+		accepted.append(
+			{
+				"line": line_id,
+				"entries": ids,
+				"confidence": max(MIN_CONFIDENCE, min(MAX_CONFIDENCE, confidence)),
+				"reason": _clean(proposal.get("reason"), 200),
+			}
+		)
 		used_lines.add(line_id)
 		used_entries.update(ids)
 	return accepted

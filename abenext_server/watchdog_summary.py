@@ -39,9 +39,16 @@ def summarize(payload):
 		return {"headline": "", "summary": "", "first_actions": []}, 0, {}
 
 	lines = "\n".join(
-		"%d | %s | %s | %s | %s | %s" % (
-			i, _clean(f.get("severity"), 10), _clean(f.get("rule"), 60), _clean(f.get("title"), 140),
-			_clean(f.get("details"), 300), ("%.2f" % flt(f.get("amount"))) if f.get("amount") else "-")
+		" | ".join(
+			(
+				str(i),
+				_clean(f.get("severity"), 10),
+				_clean(f.get("rule"), 60),
+				_clean(f.get("title"), 140),
+				_clean(f.get("details"), 300),
+				f"{flt(f.get('amount')):.2f}" if f.get("amount") else "-",
+			)
+		)
 		for i, f in enumerate(findings, 1)
 	)
 	answer, usage = ai_provider.generate_json(PROMPT.replace("FINDINGS", lines), max_output_tokens=1024)
@@ -58,8 +65,12 @@ def summarize(payload):
 			continue
 		if 1 <= number <= len(findings):
 			actions.append({"finding": number, "action": _clean(item.get("action"), 300)})
-	return {
-		"headline": _clean(answer.get("headline"), 300),
-		"summary": _clean(answer.get("summary"), 1200),
-		"first_actions": actions,
-	}, len(findings), usage
+	return (
+		{
+			"headline": _clean(answer.get("headline"), 300),
+			"summary": _clean(answer.get("summary"), 1200),
+			"first_actions": actions,
+		},
+		len(findings),
+		usage,
+	)

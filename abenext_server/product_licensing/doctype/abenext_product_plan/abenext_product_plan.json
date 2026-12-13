@@ -22,6 +22,7 @@
   "billing_period",
   "usage_section",
   "usage",
+  "connect_feature_ids",
   "portal_section",
   "allow_trial",
   "prices"
@@ -106,6 +107,13 @@
    "label": "Usage",
    "options": "Abenext Plan Usage",
    "description": "A meter that isn't listed can't be used on this plan."
+  },
+  {
+   "fieldname": "connect_feature_ids",
+   "fieldtype": "Small Text",
+   "label": "Approved Connect Features",
+   "description": "One registered Connect feature ID per line. Blank means no Connect features. Set by the central plan administrator.",
+   "depends_on": "eval:doc.product=='abenext_connect'"
   },
   {
    "fieldname": "portal_section",
