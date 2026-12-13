@@ -53,15 +53,30 @@ def suggest(payload):
 	prompt = PROMPT.replace(
 		"LINES",
 		"\n".join(
-			f"{_clean(l.get('id'), 40)} | {_clean(l.get('date'), 10)} | {_clean(l.get('direction'), 3)} | "
-			f"{flt(l.get('amount')):.2f} | {_clean(l.get('description'), 300)}"
+			" | ".join(
+				(
+					_clean(l.get("id"), 40),
+					_clean(l.get("date"), 10),
+					_clean(l.get("direction"), 3),
+					f"{flt(l.get('amount')):.2f}",
+					_clean(l.get("description"), 300),
+				)
+			)
 			for l in lines
 		),
 	).replace(
 		"ENTRIES",
 		"\n".join(
-			f"{_clean(e.get('id'), 80)} | {_clean(e.get('date'), 10)} | {_clean(e.get('direction'), 3)} | "
-			f"{flt(e.get('amount')):.2f} | {_clean(e.get('party'), 140)} | {_clean(e.get('reference'), 140)}"
+			" | ".join(
+				(
+					_clean(e.get("id"), 80),
+					_clean(e.get("date"), 10),
+					_clean(e.get("direction"), 3),
+					f"{flt(e.get('amount')):.2f}",
+					_clean(e.get("party"), 140),
+					_clean(e.get("reference"), 140),
+				)
+			)
 			for e in entries
 		),
 	)
