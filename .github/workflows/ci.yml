@@ -113,6 +113,7 @@ jobs:
           bench new-site --db-host 127.0.0.1 --db-port 3306 --db-root-username root --db-root-password root --mariadb-user-host-login-scope '%' --admin-password admin test_site
           bench --site test_site install-app erpnext
           bench --site test_site install-app abenext_server
+          bench --site test_site execute abenext_server.tests.ci_company.prepare
           bench build
         env:
           CI: 'Yes'
