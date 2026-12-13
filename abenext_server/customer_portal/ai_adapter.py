@@ -247,7 +247,7 @@ def reveal_secret(licence):
 	_note(lic, _("Signing secret shown in the customer portal to {0} from {1}.").format(
 		frappe.session.user, getattr(frappe.local, "request_ip", "") or "unknown address"))
 	frappe.db.commit()
-	return {"license_id": lic.name, "signing_secret": secret, "site": lic.site_url}
+	return {"license_id": lic.name, "signing_secret": secret, "site": lic.site_url, "server_url": frappe.utils.get_url()}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -264,7 +264,7 @@ def rotate_secret(licence):
 	_note(lic, _("Signing secret replaced in the customer portal by {0} from {1}.").format(
 		frappe.session.user, getattr(frappe.local, "request_ip", "") or "unknown address"))
 	frappe.db.commit()
-	return {"license_id": lic.name, "signing_secret": lic.get_password("signing_secret"), "site": lic.site_url}
+	return {"license_id": lic.name, "signing_secret": lic.get_password("signing_secret"), "site": lic.site_url, "server_url": frappe.utils.get_url()}
 
 
 @frappe.whitelist(methods=["POST"])

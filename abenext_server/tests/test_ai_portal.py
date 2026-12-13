@@ -33,7 +33,9 @@ class AIPortalCase(PortalCase):
 					"is_stock_item": 0,
 				}
 			).insert(ignore_permissions=True)
-		if not frappe.db.exists("AI Plan", AI_PLAN):
+		if frappe.db.exists("AI Plan", AI_PLAN):
+			frappe.db.set_value("AI Plan", AI_PLAN, "enabled", 1)
+		else:
 			frappe.get_doc(
 				{"doctype": "AI Plan", "plan_name": AI_PLAN, "monthly_line_limit": 5000, "enabled": 1, "item": AI_ITEM}
 			).insert(ignore_permissions=True)
@@ -60,6 +62,15 @@ class AIPortalCase(PortalCase):
 		p.tool_bank_rec = p.tool_watchdog = 1
 		p.save(ignore_permissions=True)
 		frappe.db.commit()
+
+	@classmethod
+	def tearDownClass(cls):
+		# Keep the catalogue clean: the test plan must not show on the pricing page afterwards.
+		for name in frappe.get_all("Abenext Product Plan", filters={"ai_plan": AI_PLAN}, pluck="name"):
+			frappe.delete_doc("Abenext Product Plan", name, force=True, ignore_permissions=True)
+		frappe.db.set_value("AI Plan", AI_PLAN, "enabled", 0)
+		frappe.db.commit()
+		super().tearDownClass()
 
 	def setUp(self):
 		# AI licences go first: cancelling old payments in the shared clean-up would otherwise email them.
