@@ -24,6 +24,15 @@ def prepare():
 		fy_end_date=f"{year}-12-31",
 		bank_account="CI Bank",
 	))
+	# Subscription renewal can cross the calendar year during December CI.
+	for next_year in (year + 1, year + 2):
+		if not frappe.db.exists("Fiscal Year", str(next_year)):
+			frappe.get_doc({
+				"doctype": "Fiscal Year",
+				"year": str(next_year),
+				"year_start_date": f"{next_year}-01-01",
+				"year_end_date": f"{next_year}-12-31",
+			}).insert(ignore_permissions=True)
 	company = frappe.get_doc("Company", "Abenext CI Company")
 	frappe.db.set_value("Currency", "USD", "enabled", 1)
 	assert company.default_currency == "PKR"

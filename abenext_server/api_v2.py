@@ -100,14 +100,14 @@ def _validate(body, schema_name):
 		raise V2Error(400, "INVALID_REQUEST", "The request body must be a JSON object.")
 	extra = set(body) - set(schema)
 	if extra:
-		raise V2Error(400, "INVALID_REQUEST", "Unexpected field: %s." % sorted(extra)[0])
+		raise V2Error(400, "INVALID_REQUEST", "Unexpected field: {}.".format(sorted(extra)[0]))
 	for field, (check, required) in schema.items():
 		if field not in body:
 			if required:
-				raise V2Error(400, "INVALID_REQUEST", "Missing field: %s." % field)
+				raise V2Error(400, "INVALID_REQUEST", "Missing field: {}.".format(field))
 			continue
 		if not check(body[field]):
-			raise V2Error(400, "INVALID_REQUEST", "Invalid value for %s." % field)
+			raise V2Error(400, "INVALID_REQUEST", "Invalid value for {}.".format(field))
 
 
 def _read_json(schema_name):
@@ -130,7 +130,7 @@ def _fresh(body, nonce_key):
 
 
 def _rate(bucket):
-	key = frappe.cache().make_key("abx_v2_rate:%s:%s" % (bucket, int(time.time() // 60)))
+	key = frappe.cache().make_key("abx_v2_rate:{}:{}".format(bucket, int(time.time() // 60)))
 	count = frappe.cache().incr(key)
 	if count == 1:
 		frappe.cache().expire(key, 120)
@@ -160,7 +160,7 @@ def _signed(schema_name):
 	if not hmac.compare_digest(expected, signature):
 		raise V2Error(401, "BAD_SIGNATURE", "Invalid signature.")
 	_validate(body, schema_name)
-	_fresh(body, "abx_v2_nonce:%s:%s" % (lic.name, body["nonce"]))
+	_fresh(body, "abx_v2_nonce:{}:{}".format(lic.name, body["nonce"]))
 	_rate(lic.name)
 	if body["product"] != lic.product or product != lic.product:
 		raise V2Error(403, "PRODUCT_MISMATCH", "This licence is for another product.")
@@ -211,7 +211,7 @@ def _activate():
 	_raw, body = _read_json("activate")
 	_rate("ip:%s" % (frappe.local.request_ip or "unknown"))
 	_validate(body, "activate")
-	_fresh(body, "abx_v2_activate_nonce:%s" % body["nonce"])
+	_fresh(body, "abx_v2_activate_nonce:{}".format(body["nonce"]))
 	invalid = V2Error(
 		404,
 		"ACTIVATION_CODE_INVALID",
@@ -342,7 +342,7 @@ def _grant():
 	if body.get("meter") not in (None, meter):
 		raise V2Error(400, "UNKNOWN_METER", "This meter isn't the feature's meter.")
 	units = cint(body.get("units")) if meter else 0
-	op_key = "%s|%s" % (lic.name, body["operation_id"])
+	op_key = "{}|{}".format(lic.name, body["operation_id"])
 	# One grant at a time per licence: the idempotency check, the reservation and the usage counter
 	# then can't interleave or deadlock. Different licences still run in parallel.
 	frappe.db.sql("select name from `tabAbenext Product Licence` where name = %s for update", lic.name)
@@ -497,7 +497,7 @@ def _reserve_units(lic, meter, period, units):
 	if not row:
 		frappe.db.rollback()
 		raise V2Error(402, "QUOTA_EXHAUSTED", "The plan includes no usage for this meter.")
-	key = "%s|%s|%s" % (lic.name, meter, period)
+	key = "{}|{}|{}".format(lic.name, meter, period)
 	# Create the period's counter if needed. INSERT IGNORE waits for a parallel insert and then skips,
 	# so the first grants of a month can't collide (tested with parallel requests).
 	frappe.db.sql(
@@ -521,14 +521,14 @@ def _reserve_units(lic, meter, period, units):
 	)
 	if not frappe.db._cursor.rowcount:
 		frappe.db.rollback()
-		raise V2Error(402, "QUOTA_EXHAUSTED", "This month's included usage for %s is used up." % meter)
+		raise V2Error(402, "QUOTA_EXHAUSTED", "This month's included usage for {} is used up.".format(meter))
 
 
 def _give_back(licence, meter, period, units):
 	if meter and units > 0:
 		frappe.db.sql(
 			"update `tabAbenext Usage Meter` set used = greatest(used - %s, 0) where meter_key = %s",
-			(units, "%s|%s|%s" % (licence, meter, period)),
+			(units, "{}|{}|{}".format(licence, meter, period)),
 		)
 
 

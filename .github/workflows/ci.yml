@@ -90,7 +90,8 @@ jobs:
       - name: Install MariaDB Client
         run: |
           sudo apt-get update
-          sudo apt-get install -y mariadb-client redis-tools libmariadb-dev pkg-config
+          sudo apt-get install -y mariadb-client redis-tools libmariadb-dev pkg-config wkhtmltopdf fonts-dejavu-core
+          wkhtmltopdf --version
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SELECT VERSION()"
 
       - name: Setup
