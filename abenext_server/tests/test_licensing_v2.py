@@ -581,7 +581,9 @@ class TestRegistrySync(V2Case):
 		self.assertEqual(status, 200, reply)
 		again = registry.create_integration_licence("abenext_engage", site)
 		self.assertEqual(again["licence"], out["licence"], "same test licence, new code")
-		frappe.db.set_value("Abenext Product Licence", self.lic.name, "site_domain", "real-customer.example.com")
+		frappe.db.set_value(
+			"Abenext Product Licence", self.lic.name, "site_domain", "real-customer.example.com"
+		)
 		with self.assertRaises(frappe.ValidationError):
 			registry.create_integration_licence("abenext_engage", "real-customer.example.com")
 
@@ -609,19 +611,26 @@ class TestConnectScopeAndPlan(V2Case):
 			plan.save(ignore_permissions=True)
 		else:
 			frappe.get_doc({"doctype": "Abenext Product Plan", **values}).insert(ignore_permissions=True)
-		self.lic = frappe.get_doc({
-			"doctype": "Abenext Product Licence", "product": "abenext_connect",
-			"plan": self.connect_plan, "extended_until": add_days(nowdate(), 30),
-			"connect_scope_digests": self.connect_scope,
-		}).insert(ignore_permissions=True)
+		self.lic = frappe.get_doc(
+			{
+				"doctype": "Abenext Product Licence",
+				"product": "abenext_connect",
+				"plan": self.connect_plan,
+				"extended_until": add_days(nowdate(), 30),
+				"connect_scope_digests": self.connect_scope,
+			}
+		).insert(ignore_permissions=True)
 		frappe.db.commit()
 		self.client = Client(self, site="connect-scope-test.example.com", product="abenext_connect")
 		self.activated()
 
 	def grant(self, scope=None, feature="connect.finance", operation_id=None):
 		body = self.client.body(
-			feature=feature, action="sync", operation_id=operation_id or "op-" + uuid.uuid4().hex,
-			scope_digest=scope or self.connect_scope, payload_digest="b" * 64,
+			feature=feature,
+			action="sync",
+			operation_id=operation_id or "op-" + uuid.uuid4().hex,
+			scope_digest=scope or self.connect_scope,
+			payload_digest="b" * 64,
 		)
 		return self.client.signed(api_v2.grant, body)
 

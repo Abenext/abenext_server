@@ -100,14 +100,14 @@ def _validate(body, schema_name):
 		raise V2Error(400, "INVALID_REQUEST", "The request body must be a JSON object.")
 	extra = set(body) - set(schema)
 	if extra:
-		raise V2Error(400, "INVALID_REQUEST", "Unexpected field: {}.".format(sorted(extra)[0]))
+		raise V2Error(400, "INVALID_REQUEST", f"Unexpected field: {sorted(extra)[0]}.")
 	for field, (check, required) in schema.items():
 		if field not in body:
 			if required:
-				raise V2Error(400, "INVALID_REQUEST", "Missing field: {}.".format(field))
+				raise V2Error(400, "INVALID_REQUEST", f"Missing field: {field}.")
 			continue
 		if not check(body[field]):
-			raise V2Error(400, "INVALID_REQUEST", "Invalid value for {}.".format(field))
+			raise V2Error(400, "INVALID_REQUEST", f"Invalid value for {field}.")
 
 
 def _read_json(schema_name):
@@ -130,7 +130,7 @@ def _fresh(body, nonce_key):
 
 
 def _rate(bucket):
-	key = frappe.cache().make_key("abx_v2_rate:{}:{}".format(bucket, int(time.time() // 60)))
+	key = frappe.cache().make_key(f"abx_v2_rate:{bucket}:{int(time.time() // 60)}")
 	count = frappe.cache().incr(key)
 	if count == 1:
 		frappe.cache().expire(key, 120)
@@ -320,11 +320,15 @@ def _authorize_connect_grant(lic, body, meter, units):
 
 	state, _reason, _t, _g = lic_mod.compute_state(lic)
 	if state == "read_only":
-		raise V2Error(402, "LICENCE_READ_ONLY", "The licence is read-only. Renew to restore full use.", licence=lic)
+		raise V2Error(
+			402, "LICENCE_READ_ONLY", "The licence is read-only. Renew to restore full use.", licence=lic
+		)
 	if body["feature"] not in lic_mod.licensed_features(lic):
 		raise V2Error(403, "FEATURE_NOT_IN_PLAN", "This feature is not included in the plan.", licence=lic)
 	if not connect_authorization.scope_allowed(lic.get("connect_scope_digests"), body["scope_digest"]):
-		raise V2Error(403, "INSTALLATION_MISMATCH", "Scope is not approved for this installation.", licence=lic)
+		raise V2Error(
+			403, "INSTALLATION_MISMATCH", "Scope is not approved for this installation.", licence=lic
+		)
 	if (meter and (body.get("meter") != meter or units <= 0)) or (
 		not meter and ("meter" in body or "units" in body)
 	):
@@ -410,7 +414,9 @@ def _grant():
 	except (frappe.DuplicateEntryError, frappe.UniqueValidationError):
 		frappe.db.rollback()  # a parallel request with the same operation won the race
 		if lic.product == "abenext_connect":
-			frappe.db.sql("select name from `tabAbenext Product Licence` where name = %s for update", lic.name)
+			frappe.db.sql(
+				"select name from `tabAbenext Product Licence` where name = %s for update", lic.name
+			)
 			lic = frappe.get_doc("Abenext Product Licence", lic.name, for_update=True)
 			_authorize_connect_grant(lic, body, meter, units)
 		existing = _existing_grant(lic, body, op_key, meter, units)
@@ -459,11 +465,20 @@ def _existing_grant(lic, body, op_key, meter, units):
 	payload = json.loads(res.grant_payload)
 	if lic.product == "abenext_connect":
 		if res.status != "Reserved":
-			raise V2Error(409, "GRANT_ALREADY_SETTLED", "Existing operation requires settlement or reconciliation.")
+			raise V2Error(
+				409, "GRANT_ALREADY_SETTLED", "Existing operation requires settlement or reconciliation."
+			)
 		if payload["expires_at"] + 86400 <= time.time():
 			raise V2Error(409, "GRANT_ALREADY_SETTLED", "Expired operation requires reconciliation.")
-		if payload["expires_at"] >= time.time() and cint(payload["revocation_epoch"]) < cint(lic.revocation_epoch):
-			raise V2Error(403, "INSTALLATION_MISMATCH", "Previous grant was revoked. Refresh and wait for expiry.", licence=lic)
+		if payload["expires_at"] >= time.time() and cint(payload["revocation_epoch"]) < cint(
+			lic.revocation_epoch
+		):
+			raise V2Error(
+				403,
+				"INSTALLATION_MISMATCH",
+				"Previous grant was revoked. Refresh and wait for expiry.",
+				licence=lic,
+			)
 	if res.status == "Reserved" and payload["expires_at"] < time.time():
 		state, _r, _t, _g = lic_mod.compute_state(lic)
 		if state == "read_only":
@@ -497,7 +512,7 @@ def _reserve_units(lic, meter, period, units):
 	if not row:
 		frappe.db.rollback()
 		raise V2Error(402, "QUOTA_EXHAUSTED", "The plan includes no usage for this meter.")
-	key = "{}|{}|{}".format(lic.name, meter, period)
+	key = f"{lic.name}|{meter}|{period}"
 	# Create the period's counter if needed. INSERT IGNORE waits for a parallel insert and then skips,
 	# so the first grants of a month can't collide (tested with parallel requests).
 	frappe.db.sql(
@@ -521,14 +536,14 @@ def _reserve_units(lic, meter, period, units):
 	)
 	if not frappe.db._cursor.rowcount:
 		frappe.db.rollback()
-		raise V2Error(402, "QUOTA_EXHAUSTED", "This month's included usage for {} is used up.".format(meter))
+		raise V2Error(402, "QUOTA_EXHAUSTED", f"This month's included usage for {meter} is used up.")
 
 
 def _give_back(licence, meter, period, units):
 	if meter and units > 0:
 		frappe.db.sql(
 			"update `tabAbenext Usage Meter` set used = greatest(used - %s, 0) where meter_key = %s",
-			(units, "{}|{}|{}".format(licence, meter, period)),
+			(units, f"{licence}|{meter}|{period}"),
 		)
 
 

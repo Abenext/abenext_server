@@ -1,6 +1,8 @@
 """Pure authorization tests; no production installation or secrets."""
+
 import unittest
 from types import SimpleNamespace
+
 from abenext_server.product_licensing import connect_authorization as policy
 
 
@@ -15,12 +17,21 @@ class ConnectAuthorizationTests(unittest.TestCase):
 		class Plan(SimpleNamespace):
 			def get(self, key):
 				return getattr(self, key, None)
-		plan = Plan(enabled=True, product="abenext_connect",
-			connect_feature_ids="connect.finance\nconnect.whatsapp.send\nconnect.unregistered", usage=[])
-		product = SimpleNamespace(enabled=True, features=[
-			SimpleNamespace(feature_id="connect.finance", meter=None),
-			SimpleNamespace(feature_id="connect.whatsapp.send", meter="messages.count"),
-			SimpleNamespace(feature_id="connect.files", meter=None)])
+
+		plan = Plan(
+			enabled=True,
+			product="abenext_connect",
+			connect_feature_ids="connect.finance\nconnect.whatsapp.send\nconnect.unregistered",
+			usage=[],
+		)
+		product = SimpleNamespace(
+			enabled=True,
+			features=[
+				SimpleNamespace(feature_id="connect.finance", meter=None),
+				SimpleNamespace(feature_id="connect.whatsapp.send", meter="messages.count"),
+				SimpleNamespace(feature_id="connect.files", meter=None),
+			],
+		)
 		self.assertEqual(policy.features(plan, product), {"connect.finance"})
 		plan.usage.append(SimpleNamespace(meter="messages.count"))
 		self.assertEqual(policy.features(plan, product), {"connect.finance", "connect.whatsapp.send"})

@@ -30,7 +30,10 @@ class AbenextProductLicence(Document):
 	def on_update(self):
 		before = self.get_doc_before_save()
 		if before and (before.status, before.on_hold, before.plan, before.get("connect_scope_digests")) != (
-			self.status, self.on_hold, self.plan, self.get("connect_scope_digests")
+			self.status,
+			self.on_hold,
+			self.plan,
+			self.get("connect_scope_digests"),
 		):
 			# Pausing, suspending, revoking or changing plan revokes older grants.
 			licensing.bump_epoch(self.name)

@@ -5,7 +5,13 @@ frappe.ui.form.on("Abenext Product Licence", {
 		if (frm.is_new()) return;
 		frm.add_custom_button(__("Create Activation Code"), () => {
 			frappe.prompt(
-				[{ fieldname: "bound_site", fieldtype: "Data", label: __("Only for site (optional)") }],
+				[
+					{
+						fieldname: "bound_site",
+						fieldtype: "Data",
+						label: __("Only for site (optional)"),
+					},
+				],
 				(values) => {
 					frappe.call({
 						method: "abenext_server.product_licensing.licensing.create_activation_code",
@@ -13,7 +19,9 @@ frappe.ui.form.on("Abenext Product Licence", {
 						callback: (r) => {
 							frappe.msgprint({
 								title: __("Activation code (shown once, valid 24 hours)"),
-								message: `<p style="font-size:18px;font-family:monospace">${frappe.utils.escape_html(r.message)}</p>`,
+								message: `<p style="font-size:18px;font-family:monospace">${frappe.utils.escape_html(
+									r.message
+								)}</p>`,
 								indicator: "green",
 							});
 						},

@@ -24,13 +24,21 @@ class AbenextProductPlan(Document):
 		self.sync_subscription_plans()
 		before = self.get_doc_before_save()
 		if before and self.product == "abenext_connect":
+
 			def rights(doc):
-				return (doc.enabled, doc.product, doc.get("connect_feature_ids"),
-					sorted((r.meter, r.included or 0, r.unlimited or 0) for r in doc.usage))
+				return (
+					doc.enabled,
+					doc.product,
+					doc.get("connect_feature_ids"),
+					sorted((r.meter, r.included or 0, r.unlimited or 0) for r in doc.usage),
+				)
+
 			if rights(before) != rights(self):
 				from abenext_server.product_licensing import licensing
 
-				for name in frappe.get_all("Abenext Product Licence", filters={"plan": self.name}, pluck="name"):
+				for name in frappe.get_all(
+					"Abenext Product Licence", filters={"plan": self.name}, pluck="name"
+				):
 					licensing.bump_epoch(name)
 
 	def sync_subscription_plans(self):

@@ -4,6 +4,7 @@ The scope list contains hashes only. A missing or malformed configuration
 denies access. Other products retain their existing policy pending their own
 review. This module has no Frappe or transport dependency.
 """
+
 import re
 
 DIGEST = re.compile(r"[0-9a-f]{64}")
