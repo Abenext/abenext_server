@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-12-12 18:40:00.000000",
- "modified": "2026-12-12 21:10:00.000000",
+ "modified": "2026-12-30 21:58:51.720938",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "doctype": "DocType",
@@ -25,6 +25,10 @@
   "column_break_2",
   "revocation_epoch",
   "last_state",
+  "websites_section",
+  "site_limit_override",
+  "parent_licence",
+  "pending_site",
   "installation_section",
   "site_domain",
   "installation_id",
@@ -139,6 +143,34 @@
    "fieldtype": "Data",
    "label": "Last Computed State",
    "read_only": 1
+  },
+  {
+   "fieldname": "websites_section",
+   "fieldtype": "Section Break",
+   "label": "Websites (Abenext Studio)",
+   "depends_on": "eval:doc.product=='abenext_studio'"
+  },
+  {
+   "fieldname": "site_limit_override",
+   "fieldtype": "Int",
+   "label": "Websites allowed (override)",
+   "non_negative": 1,
+   "description": "Leave empty to use the plan's number. Set a number to cap or raise it for this licence only, for example a fair-use limit on an Unlimited plan."
+  },
+  {
+   "fieldname": "parent_licence",
+   "fieldtype": "Link",
+   "options": "Abenext Product Licence",
+   "label": "Part of licence",
+   "read_only": 1,
+   "description": "Set when a software house's licence created this website's licence. Its dates, pause and suspension follow that licence."
+  },
+  {
+   "fieldname": "pending_site",
+   "fieldtype": "Data",
+   "label": "Website address (waiting for activation)",
+   "read_only": 1,
+   "description": "The address this website licence was made for, until the website activates it."
   },
   {
    "fieldname": "installation_section",

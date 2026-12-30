@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-12-12 18:40:00.000000",
- "modified": "2026-12-12 19:20:00.000000",
+ "modified": "2026-12-30 21:58:18.761520",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "doctype": "DocType",
@@ -22,6 +22,9 @@
   "billing_period",
   "usage_section",
   "usage",
+  "websites_section",
+  "site_limit",
+  "storage_mb",
   "portal_section",
   "allow_trial",
   "ai_section",
@@ -114,6 +117,28 @@
    "label": "Usage",
    "options": "Abenext Plan Usage",
    "description": "A meter that isn't listed can't be used on this plan."
+  },
+  {
+   "fieldname": "websites_section",
+   "fieldtype": "Section Break",
+   "label": "Websites (Abenext Studio)",
+   "depends_on": "eval:doc.product=='abenext_studio'"
+  },
+  {
+   "fieldname": "site_limit",
+   "fieldtype": "Int",
+   "label": "Websites per licence",
+   "default": "1",
+   "non_negative": 1,
+   "description": "How many websites one licence on this plan covers. 0 means unlimited."
+  },
+  {
+   "fieldname": "storage_mb",
+   "fieldtype": "Int",
+   "label": "Storage per website (MB)",
+   "default": "0",
+   "non_negative": 1,
+   "description": "Pictures and files each website may hold. 0 means no limit from the plan."
   },
   {
    "fieldname": "portal_section",

@@ -84,6 +84,10 @@ SCHEMAS = {
 		"meter": (_str(FEATURE), False),
 		"units": (_int(0, 100000), False),
 	},
+	# A software house's Studio licence makes, lists and frees the licences of its websites.
+	"site_code": {**COMMON, "website_domain": (_str(DOMAIN), True)},
+	"release_site": {**COMMON, "website_domain": (_str(DOMAIN), True)},
+	"websites": {**COMMON},
 	"settle": {
 		**COMMON,
 		"grant_id": (_str(r"GR-[0-9A-Z]{20}"), True),
@@ -546,6 +550,76 @@ def _settle():
 	res.save()
 	frappe.db.commit()
 	return {"ok": True, "grant_id": res.grant_id, "reservation": reply, "units_charged": charged}
+
+
+# ------------------------------------------------------------------- websites of one licence (Studio)
+def _parent(schema_name):
+	lic, body = _signed(schema_name)
+	if lic.product != lic_mod.STUDIO or lic.parent_licence:
+		raise V2Error(403, "NOT_ALLOWED", "Only a Studio licence of a software house can manage websites.")
+	return lic, body
+
+
+def _counts(lic):
+	limit = lic_mod.site_limit(lic)
+	return {"site_limit": limit or None, "sites_used": len(lic_mod.websites(lic)), "storage_mb": lic_mod.storage_mb(lic) or None}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+def site_code():
+	return _reply(_site_code)
+
+
+def _site_code():
+	lic, body = _parent("site_code")
+	if body["website_domain"] == lic.site_domain:
+		raise V2Error(400, "INVALID_REQUEST", "A website needs an address of its own.")
+	state, _reason, _t, _g = lic_mod.compute_state(lic)
+	if state == "read_only":
+		raise V2Error(402, "LICENCE_READ_ONLY", "The licence is read-only. Renew to add websites.", licence=lic)
+	other = frappe.db.get_value(
+		"Abenext Product Licence",
+		{"product": lic.product, "site_domain": body["website_domain"], "status": ["!=", "Revoked"], "parent_licence": ["!=", lic.name]},
+	)
+	if other:
+		raise V2Error(403, "SITE_MISMATCH", "This address already has a Studio licence.")
+	code = lic_mod.issue_site_code(lic, body["website_domain"])
+	if not code:
+		frappe.db.rollback()
+		raise V2Error(402, "SITE_LIMIT_REACHED", "The plan's number of websites is reached.")
+	frappe.db.commit()
+	return {"ok": True, "activation_code": code, "website_domain": body["website_domain"], **_counts(lic)}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+def release_site():
+	return _reply(_release_site)
+
+
+def _release_site():
+	lic, body = _parent("release_site")
+	released = lic_mod.release_site(lic, body["website_domain"])
+	frappe.db.commit()
+	return {"ok": True, "released": released, **_counts(lic)}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+def websites():
+	return _reply(_websites)
+
+
+def _websites():
+	lic, _body = _parent("websites")
+	rows = [
+		{"website_domain": w.site_domain or w.pending_site, "activated": bool(w.installation_id), "licence_id": w.name}
+		for w in frappe.get_all(
+			"Abenext Product Licence",
+			filters={"parent_licence": lic.name, "status": ["!=", "Revoked"]},
+			fields=["name", "site_domain", "pending_site", "installation_id"],
+			order_by="creation",
+		)
+	]
+	return {"ok": True, "websites": rows, **_counts(lic)}
 
 
 # ------------------------------------------------------------------------------- public reads

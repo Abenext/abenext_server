@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-12-12 19:20:00.000000",
- "modified": "2026-12-12 21:10:00.000000",
+ "modified": "2026-12-30 21:59:10.031590",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "doctype": "DocType",
@@ -18,6 +18,7 @@
   "staff_email",
   "mode_of_payment",
   "receivable_account_usd",
+  "studio_console_url",
   "bank_section",
   "bank_instructions_pkr",
   "bank_instructions_usd",
@@ -77,6 +78,12 @@
    "label": "USD Receivable Account",
    "options": "Account",
    "description": "A Receivable account in USD (for example Debtors USD). Needed before USD customers can subscribe."
+  },
+  {
+   "fieldname": "studio_console_url",
+   "fieldtype": "Data",
+   "label": "Studio console address",
+   "description": "Where Abenext Studio customers create and manage their websites, for example https://start.sites.abenext.com/studio-account. The portal links Studio licences there. Empty: no link."
   },
   {
    "fieldname": "bank_section",
