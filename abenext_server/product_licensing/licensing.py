@@ -68,8 +68,34 @@ def valid_through(lic):
 	return max(dates) if dates else None
 
 
+def _follow_parent(lic):
+	"""A website licence made by a software house's licence follows it: dates, pause and suspension."""
+	parent_name = lic.get("parent_licence")
+	if not parent_name or not frappe.db.exists("Abenext Product Licence", parent_name):
+		return lic
+	parent = frappe.db.get_value(
+		"Abenext Product Licence",
+		parent_name,
+		["status", "on_hold", "paid_through", "extended_until", "grace_days"],
+		as_dict=True,
+	)
+	merged = frappe._dict(lic.as_dict() if hasattr(lic, "as_dict") else dict(lic))
+	merged.update(
+		{
+			"paid_through": parent.paid_through,
+			"extended_until": parent.extended_until,
+			"grace_days": parent.grace_days,
+			"on_hold": cint(lic.get("on_hold")) or cint(parent.on_hold),
+			# the website's own Revoked or Suspended wins; otherwise the software house's status
+			"status": lic.status if lic.status in ("Revoked", "Suspended") else parent.status,
+		}
+	)
+	return merged
+
+
 def compute_state(lic, today=None):
 	"""(state, read_only_reason, paid_through, grace_until) for a licence, on the server's dates."""
+	lic = _follow_parent(lic)
 	today = getdate(today or nowdate())
 	through = valid_through(lic)
 	grace_until = add_days(through, grace_days_for(lic)) if through else None
@@ -264,6 +290,86 @@ def issue_activation_code(licence, bound_site=None):
 		}
 	).insert(ignore_permissions=True)
 	return code
+
+
+# ------------------------------------------------------------------- websites of one licence (Studio)
+STUDIO = "abenext_studio"
+
+
+def site_limit(lic) -> int:
+	"""How many websites the licence covers; 0 means unlimited."""
+	if cint(lic.get("site_limit_override")):
+		return cint(lic.site_limit_override)
+	return cint(frappe.db.get_value("Abenext Product Plan", lic.plan, "site_limit"))
+
+
+def storage_mb(lic) -> int:
+	return cint(frappe.db.get_value("Abenext Product Plan", lic.plan, "storage_mb"))
+
+
+def websites(lic) -> list:
+	"""Website licences made from this licence that still count (not withdrawn)."""
+	return frappe.get_all(
+		"Abenext Product Licence",
+		filters={"parent_licence": lic.name, "status": ["!=", "Revoked"]},
+		fields=["name", "site_domain", "installation_id", "activated_on", "status"],
+		order_by="creation",
+	)
+
+
+def issue_site_code(lic, site_domain):
+	"""An activation code for one more website of a software house's licence. Counts against its limit.
+
+	Asking again for the same website, before or after it was activated, gives a new code for the same place:
+	a lost code never uses up a second one."""
+	site_domain = site_domain.strip().lower()
+	frappe.db.sql("select name from `tabAbenext Product Licence` where name = %s for update", lic.name)
+	mine = frappe.db.get_value(
+		"Abenext Product Licence",
+		{"parent_licence": lic.name, "site_domain": site_domain, "status": ["!=", "Revoked"]},
+	) or frappe.db.get_value(
+		"Abenext Product Licence",
+		{"parent_licence": lic.name, "pending_site": site_domain, "status": ["!=", "Revoked"]},
+	)
+	if not mine:
+		limit = site_limit(lic)
+		if limit and len(websites(lic)) >= limit:
+			return None
+		child = frappe.get_doc(
+			{
+				"doctype": "Abenext Product Licence",
+				"product": lic.product,
+				"plan": lic.plan,
+				"customer": lic.customer,
+				"parent_licence": lic.name,
+				"pending_site": site_domain,
+				"status": "Active",
+			}
+		)
+		child.flags.ignore_permissions = True
+		child.insert()
+		mine = child.name
+	frappe.db.sql(  # earlier unused codes for this place stop working
+		"""update `tabAbenext Activation Code` set expires_at = %s where licence = %s and used_at is null""",
+		(now_datetime(), mine),
+	)
+	return issue_activation_code(mine, bound_site=site_domain)
+
+
+def release_site(lic, site_domain):
+	"""Free a website's place: its licence is withdrawn and the website becomes view-only."""
+	name = frappe.db.get_value(
+		"Abenext Product Licence",
+		{"parent_licence": lic.name, "status": ["!=", "Revoked"], "site_domain": site_domain},
+	) or frappe.db.get_value(
+		"Abenext Product Licence",
+		{"parent_licence": lic.name, "status": ["!=", "Revoked"], "pending_site": site_domain},
+	)
+	if not name:
+		return False
+	frappe.db.set_value("Abenext Product Licence", name, "status", "Revoked")
+	bump_epoch(name)
+	return True
 
 
 def new_id(prefix):

@@ -425,6 +425,20 @@ def _licence_row(lic):
 		"has_live_subscription": bool(sub and sub.status not in ("Cancelled", "Completed")),
 		"open_invoice": open_invoice,
 		"can_get_code": state != "read_only" and lic.status == "Active",
+		**_studio_websites(lic),
+	}
+
+
+def _studio_websites(lic):
+	"""Studio licences with websites: how many are used, and the console where they're managed."""
+	if lic.product != licensing.STUDIO or lic.get("parent_licence"):
+		return {}
+	limit = licensing.site_limit(lic)
+	console = (settings().get("studio_console_url") or "").strip()
+	return {
+		"site_limit": limit or None,
+		"sites_used": len(licensing.websites(lic)),
+		"studio_console": console if console.startswith("https://") else None,
 	}
 
 
@@ -442,7 +456,8 @@ def portal_context():
 		_licence_row(frappe.get_doc("Abenext Product Licence", n))
 		for n in frappe.get_all(
 			"Abenext Product Licence",
-			filters={"customer": customer, "status": ["!=", "Revoked"]},
+			# a software house's websites each have a licence of their own; the portal shows them as a count
+			filters={"customer": customer, "status": ["!=", "Revoked"], "parent_licence": ["is", "not set"]},
 			pluck="name",
 			order_by="creation desc",
 		)

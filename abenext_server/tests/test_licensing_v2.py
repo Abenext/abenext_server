@@ -584,3 +584,152 @@ class TestRegistrySync(V2Case):
 		frappe.db.set_value("Abenext Product Licence", self.lic.name, "site_domain", "real-customer.example.com")
 		with self.assertRaises(frappe.ValidationError):
 			registry.create_integration_licence("abenext_engage", "real-customer.example.com")
+
+
+# ----------------------------------------------------------------- Studio: one licence, several websites
+STUDIO_PLAN = "studio-five-test"
+
+
+class StudioCase(V2Case):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		for plan_id, limit in ((STUDIO_PLAN, 5), ("studio-two-test", 2), ("studio-unlimited-test", 0)):
+			if not frappe.db.exists("Abenext Product Plan", plan_id):
+				frappe.get_doc(
+					{
+						"doctype": "Abenext Product Plan",
+						"plan_id": plan_id,
+						"plan_name": plan_id,
+						"product": licensing.STUDIO,
+						"price": 1000,
+						"billing_period": "month",
+						"site_limit": limit,
+						"storage_mb": 2048,
+					}
+				).insert(ignore_permissions=True)
+		frappe.db.commit()
+
+	def setUp(self):
+		super().setUp()
+		self.agency = frappe.get_doc(
+			{
+				"doctype": "Abenext Product Licence",
+				"product": licensing.STUDIO,
+				"plan": "studio-two-test",
+				"extended_until": add_days(nowdate(), 30),
+			}
+		).insert(ignore_permissions=True)
+		frappe.db.commit()
+		self.house = Client(self, site="pixel.agencies.sites.example.com", product=licensing.STUDIO)
+		reply, status = self.house.activate(self.code(self.agency.name))
+		self.assertEqual(status, 200, reply)
+
+	def ask(self, domain):
+		return self.house.signed(api_v2.site_code, self.house.body(website_domain=domain))
+
+
+class TestStudioWebsites(StudioCase):
+	def test_codes_up_to_the_plan_limit_then_refused(self):
+		one, s1 = self.ask("alpha.sites.example.com")
+		self.assertEqual(s1, 200, one)
+		self.assertEqual((one["site_limit"], one["sites_used"], one["storage_mb"]), (2, 1, 2048))
+		self.assertTrue(one["activation_code"].startswith("ABX-STUD-"))
+		two, _ = self.ask("beta.sites.example.com")
+		self.assertEqual(two["sites_used"], 2)
+		three, s3 = self.ask("gamma.sites.example.com")
+		self.assertEqual((s3, three["error"]["code"]), (402, "SITE_LIMIT_REACHED"))
+
+	def test_asking_again_for_the_same_website_uses_no_second_place(self):
+		first, _ = self.ask("alpha.sites.example.com")
+		again, status = self.ask("alpha.sites.example.com")
+		self.assertEqual((status, again["sites_used"]), (200, 1))
+		site = Client(self, site="alpha.sites.example.com", product=licensing.STUDIO)
+		reply, status = site.activate(first["activation_code"])
+		self.assertEqual((status, reply["error"]["code"]), (404, "ACTIVATION_CODE_INVALID"), "the older code stopped working")
+		reply, status = site.activate(again["activation_code"])
+		self.assertEqual(status, 200, reply)
+
+	def test_website_activates_only_on_its_address_and_follows_the_software_house(self):
+		got, _ = self.ask("alpha.sites.example.com")
+		wrong = Client(self, site="other.example.com", product=licensing.STUDIO)
+		self.assertEqual(wrong.activate(got["activation_code"])[1], 404)
+		site = Client(self, site="alpha.sites.example.com", product=licensing.STUDIO)
+		self.assertEqual(site.activate(got["activation_code"])[1], 200)
+		self.assertEqual(site.state().state, "active")
+		frappe.db.set_value("Abenext Product Licence", self.agency.name, "on_hold", 1)
+		frappe.db.commit()
+		reply, status = site.refresh()
+		self.assertEqual(status, 200, reply)
+		self.assertEqual((site.state().state, site.state().reason), ("read_only", "paused"))
+		frappe.db.set_value("Abenext Product Licence", self.agency.name, {"on_hold": 0, "extended_until": add_days(nowdate(), -40)})
+		frappe.db.commit()
+		site.refresh()
+		self.assertEqual((site.state().state, site.state().reason), ("read_only", "expired"))
+		frappe.db.set_value("Abenext Product Licence", self.agency.name, "extended_until", add_days(nowdate(), 30))
+		frappe.db.commit()
+		site.refresh()
+		self.assertEqual(site.state().state, "active", "renewing the software house's licence restores its websites")
+
+	def test_release_frees_a_place_and_makes_the_website_view_only(self):
+		got, _ = self.ask("alpha.sites.example.com")
+		self.ask("beta.sites.example.com")
+		site = Client(self, site="alpha.sites.example.com", product=licensing.STUDIO)
+		site.activate(got["activation_code"])
+		reply, status = self.house.signed(api_v2.release_site, self.house.body(website_domain="alpha.sites.example.com"))
+		self.assertEqual((status, reply["released"], reply["sites_used"]), (200, True, 1))
+		site.refresh()
+		self.assertEqual((site.state().state, site.state().reason), ("read_only", "revoked"))
+		self.assertEqual(self.ask("gamma.sites.example.com")[1], 200, "the freed place can be used again")
+
+	def test_list_override_unlimited_and_read_only(self):
+		self.ask("alpha.sites.example.com")
+		reply, status = self.house.signed(api_v2.websites, self.house.body())
+		self.assertEqual(status, 200, reply)
+		self.assertEqual([(w["website_domain"], w["activated"]) for w in reply["websites"]], [("alpha.sites.example.com", False)])
+		frappe.db.set_value("Abenext Product Licence", self.agency.name, {"plan": "studio-unlimited-test", "site_limit_override": 3})
+		frappe.db.commit()
+		for name in ("beta", "gamma"):
+			self.assertEqual(self.ask(f"{name}.sites.example.com")[1], 200)
+		self.assertEqual(self.ask("delta.sites.example.com")[0]["error"]["code"], "SITE_LIMIT_REACHED", "the fair-use cap")
+		frappe.db.set_value("Abenext Product Licence", self.agency.name, "site_limit_override", 0)
+		frappe.db.commit()
+		self.assertIsNone(self.ask("delta.sites.example.com")[0]["site_limit"], "unlimited")
+		frappe.db.set_value("Abenext Product Licence", self.agency.name, "extended_until", add_days(nowdate(), -40))
+		frappe.db.commit()
+		self.assertEqual(self.ask("epsilon.sites.example.com")[0]["error"]["code"], "LICENCE_READ_ONLY")
+
+	def test_only_a_software_house_licence_may_ask_and_addresses_stay_unique(self):
+		got, _ = self.ask("alpha.sites.example.com")
+		site = Client(self, site="alpha.sites.example.com", product=licensing.STUDIO)
+		site.activate(got["activation_code"])
+		reply, status = site.signed(api_v2.site_code, site.body(website_domain="x.sites.example.com"))
+		self.assertEqual((status, reply["error"]["code"]), (403, "NOT_ALLOWED"), "a website can't make websites")
+		other = frappe.get_doc(
+			{"doctype": "Abenext Product Licence", "product": licensing.STUDIO, "plan": STUDIO_PLAN, "extended_until": add_days(nowdate(), 30)}
+		).insert(ignore_permissions=True)
+		frappe.db.commit()
+		second = Client(self, site="second.agencies.sites.example.com", product=licensing.STUDIO)
+		second.activate(self.code(other.name))
+		reply, status = second.signed(api_v2.site_code, second.body(website_domain="alpha.sites.example.com"))
+		self.assertEqual((status, reply["error"]["code"]), (403, "SITE_MISMATCH"))
+		reply, status = self.client.activate(self.code())
+		self.assertEqual(status, 200)
+		reply, status = self.client.signed(api_v2.site_code, self.client.body(website_domain="y.sites.example.com"))
+		self.assertEqual(reply["error"]["code"], "NOT_ALLOWED", "Engage licences have no websites")
+
+	def test_portal_shows_the_count_and_the_console_not_each_website(self):
+		from abenext_server.customer_portal import portal
+
+		self.ask("alpha.sites.example.com")
+		s = frappe.get_single("Abenext Portal Settings")
+		s.db_set("studio_console_url", "https://start.sites.example.com/studio-account")
+		frappe.clear_document_cache("Abenext Portal Settings", "Abenext Portal Settings")
+		row = portal._studio_websites(frappe.get_doc("Abenext Product Licence", self.agency.name))
+		self.assertEqual(row, {"site_limit": 2, "sites_used": 1, "studio_console": "https://start.sites.example.com/studio-account"})
+		child = frappe.get_value("Abenext Product Licence", {"parent_licence": self.agency.name})
+		self.assertEqual(portal._studio_websites(frappe.get_doc("Abenext Product Licence", child)), {})
+		s.db_set("studio_console_url", "http://not-https.example.com")
+		frappe.clear_document_cache("Abenext Portal Settings", "Abenext Portal Settings")
+		self.assertIsNone(portal._studio_websites(frappe.get_doc("Abenext Product Licence", self.agency.name))["studio_console"])
+		s.db_set("studio_console_url", None)
