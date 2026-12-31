@@ -436,6 +436,8 @@ def _studio_websites(lic):
 	limit = licensing.site_limit(lic)
 	console = (settings().get("studio_console_url") or "").strip()
 	return {
+		"studio_account": True,
+		"storage_mb": licensing.storage_mb(lic) or None,
 		"site_limit": limit or None,
 		"sites_used": len(licensing.websites(lic)),
 		"studio_console": console if console.startswith("https://") else None,
@@ -959,6 +961,9 @@ def get_activation_code(licence, site_domain=None):
 	if state == "read_only" or lic.status != "Active":
 		_fail(_("This licence isn't active. Pay the open invoice to activate it."))
 	site = _clean_domain(site_domain) if site_domain else lic.site_domain
+	if not site and _studio_account(lic):
+		# A Studio account binds its licence to its own address when the code is entered in the console.
+		return _code(lic, None)
 	if not site:
 		_fail(_("Enter your site's domain."))
 	_check_site_free(lic.product, site, lic.name)
@@ -977,6 +982,15 @@ def get_activation_code(licence, site_domain=None):
 				"This licence was activated on {0} less than {1} days ago. Contact us to move it to another site."
 			).format(lic.site_domain, SITE_MOVE_DAYS)
 		)
+	return _code(lic, site)
+
+
+def _studio_account(lic):
+	"""A Studio licence for several websites (R104), managed in the Studio console, not on one site."""
+	return lic.product == licensing.STUDIO and not lic.get("parent_licence")
+
+
+def _code(lic, site):
 	limit = cint(settings().max_codes_per_day) or 5
 	today = frappe.db.count("Abenext Activation Code", {"licence": lic.name, "creation": [">=", nowdate()]})
 	if today >= limit:
