@@ -718,6 +718,21 @@ class TestStudioWebsites(StudioCase):
 		reply, status = self.client.signed(api_v2.site_code, self.client.body(website_domain="y.sites.example.com"))
 		self.assertEqual(reply["error"]["code"], "NOT_ALLOWED", "Engage licences have no websites")
 
+	def test_portal_code_for_a_studio_account_needs_no_site(self):
+		from unittest.mock import patch
+
+		from abenext_server.customer_portal import portal
+
+		lic = frappe.get_doc("Abenext Product Licence", self.agency.name)
+		lic.db_set("site_domain", None)
+		with patch.object(portal, "_own_licence", return_value=(lic, None)):
+			got = portal.get_activation_code(lic.name)
+		self.assertTrue(got["code"].startswith("ABX-STUD-"))
+		self.assertIsNone(got["site_domain"], "the console binds it to the account's address")
+		self.assertIsNone(frappe.db.get_value("Abenext Product Licence", lic.name, "site_domain"))
+		console = Client(self, site="pixel.accounts.sites.example.com", product=licensing.STUDIO)
+		self.assertEqual(console.activate(got["code"])[1], 200)
+
 	def test_portal_shows_the_count_and_the_console_not_each_website(self):
 		from abenext_server.customer_portal import portal
 
@@ -726,7 +741,7 @@ class TestStudioWebsites(StudioCase):
 		s.db_set("studio_console_url", "https://start.sites.example.com/studio-account")
 		frappe.clear_document_cache("Abenext Portal Settings", "Abenext Portal Settings")
 		row = portal._studio_websites(frappe.get_doc("Abenext Product Licence", self.agency.name))
-		self.assertEqual(row, {"site_limit": 2, "sites_used": 1, "studio_console": "https://start.sites.example.com/studio-account"})
+		self.assertEqual(row, {"studio_account": True, "storage_mb": 2048, "site_limit": 2, "sites_used": 1, "studio_console": "https://start.sites.example.com/studio-account"})
 		child = frappe.get_value("Abenext Product Licence", {"parent_licence": self.agency.name})
 		self.assertEqual(portal._studio_websites(frappe.get_doc("Abenext Product Licence", child)), {})
 		s.db_set("studio_console_url", "http://not-https.example.com")
