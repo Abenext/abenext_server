@@ -442,7 +442,9 @@ def _studio_websites(lic):
 		"sites_used": len(licensing.websites(lic)),
 		"studio_console": console if console.startswith("https://") else None,
 		# One login (Studio R109): the button signs the customer straight in to the console.
-		"studio_handoff": bool(console.startswith("https://") and len(frappe.conf.get("studio_handoff_secret") or "") >= 32),
+		"studio_handoff": bool(
+			console.startswith("https://") and len(frappe.conf.get("studio_handoff_secret") or "") >= 32
+		),
 	}
 
 
@@ -989,8 +991,8 @@ def get_activation_code(licence, site_domain=None):
 
 @frappe.whitelist(methods=["POST"])
 def open_studio_console(licence):
-	"""One login (Studio R109): a signed ticket that lets the Studio console sign this customer in, and make their
-	account and activate the licence the first time. Good for five minutes, once."""
+	"""One login (Studio R109): a signed ticket that lets the Studio console sign this customer in, and
+	make their account and activate the licence the first time. Good for five minutes, once."""
 	import base64
 	import hashlib
 	import hmac
@@ -1024,10 +1026,15 @@ def open_studio_console(licence):
 	}
 	if code:
 		payload["code"] = code
-	raw = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode()).decode().rstrip("=")
+	raw = (
+		base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode())
+		.decode()
+		.rstrip("=")
+	)
 	ticket = raw + "." + hmac.new(secret.encode(), raw.encode(), hashlib.sha256).hexdigest()
 	parts = urlsplit(console)
-	return {"redirect": f"https://{parts.netloc}/api/method/abenext_studio.api.account_login.from_abenext?t={quote(ticket)}"}
+	path = "/api/method/abenext_studio.api.account_login.from_abenext"
+	return {"redirect": f"https://{parts.netloc}{path}?t={quote(ticket)}"}
 
 
 def _studio_account(lic):

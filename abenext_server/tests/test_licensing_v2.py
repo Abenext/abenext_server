@@ -750,25 +750,48 @@ class TestStudioWebsites(StudioCase):
 		s.db_set("studio_console_url", "https://start.sites.example.com/studio-account")
 		frappe.clear_document_cache("Abenext Portal Settings", "Abenext Portal Settings")
 		try:
-			with patch.object(portal, "_own_licence", return_value=(frappe.get_doc("Abenext Product Licence", lic.name), None)):
-				with patch.dict(frappe.local.conf, {"studio_handoff_secret": ""}), self.assertRaises(portal.PortalError):
+			own = patch.object(
+				portal,
+				"_own_licence",
+				return_value=(frappe.get_doc("Abenext Product Licence", lic.name), None),
+			)
+			with own:
+				with (
+					patch.dict(frappe.local.conf, {"studio_handoff_secret": ""}),
+					self.assertRaises(portal.PortalError),
+				):
 					portal.open_studio_console(lic.name)
 				with patch.dict(frappe.local.conf, {"studio_handoff_secret": secret}):
 					out = portal.open_studio_console(lic.name)
 					self.assertTrue(portal._studio_websites(lic)["studio_handoff"])
 			url = urlsplit(out["redirect"])
-			self.assertEqual((url.scheme, url.netloc, url.path), ("https", "start.sites.example.com", "/api/method/abenext_studio.api.account_login.from_abenext"))
+			self.assertEqual(
+				(url.scheme, url.netloc, url.path),
+				(
+					"https",
+					"start.sites.example.com",
+					"/api/method/abenext_studio.api.account_login.from_abenext",
+				),
+			)
 			raw, sig = parse_qs(url.query)["t"][0].split(".")
 			self.assertEqual(sig, hmac.new(secret.encode(), raw.encode(), hashlib.sha256).hexdigest())
 			data = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
 			self.assertEqual((data["v"], data["licence"], data["email"]), (1, lic.name, frappe.session.user))
 			self.assertTrue(data["code"].startswith("ABX-STUD-"))
 			console = Client(self, site="pixel.accounts.sites.example.com", product=licensing.STUDIO)
-			self.assertEqual(console.activate(data["code"])[1], 200, "the code in the ticket activates the account")
-			with patch.object(portal, "_own_licence", return_value=(frappe.get_doc("Abenext Product Licence", lic.name), None)), patch.dict(frappe.local.conf, {"studio_handoff_secret": secret}):
+			self.assertEqual(
+				console.activate(data["code"])[1], 200, "the code in the ticket activates the account"
+			)
+			own = patch.object(
+				portal,
+				"_own_licence",
+				return_value=(frappe.get_doc("Abenext Product Licence", lic.name), None),
+			)
+			with own, patch.dict(frappe.local.conf, {"studio_handoff_secret": secret}):
 				again = portal.open_studio_console(lic.name)
 			raw = parse_qs(urlsplit(again["redirect"]).query)["t"][0].split(".")[0]
-			self.assertNotIn("code", json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))), "no new code once activated")
+			data = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+			self.assertNotIn("code", data, "no new code once activated")
 		finally:
 			s.db_set("studio_console_url", None)
 
@@ -780,7 +803,17 @@ class TestStudioWebsites(StudioCase):
 		s.db_set("studio_console_url", "https://start.sites.example.com/studio-account")
 		frappe.clear_document_cache("Abenext Portal Settings", "Abenext Portal Settings")
 		row = portal._studio_websites(frappe.get_doc("Abenext Product Licence", self.agency.name))
-		self.assertEqual(row, {"studio_account": True, "storage_mb": 2048, "site_limit": 2, "sites_used": 1, "studio_console": "https://start.sites.example.com/studio-account", "studio_handoff": False})
+		self.assertEqual(
+			row,
+			{
+				"studio_account": True,
+				"storage_mb": 2048,
+				"site_limit": 2,
+				"sites_used": 1,
+				"studio_console": "https://start.sites.example.com/studio-account",
+				"studio_handoff": False,
+			},
+		)
 		child = frappe.get_value("Abenext Product Licence", {"parent_licence": self.agency.name})
 		self.assertEqual(portal._studio_websites(frappe.get_doc("Abenext Product Licence", child)), {})
 		s.db_set("studio_console_url", "http://not-https.example.com")
