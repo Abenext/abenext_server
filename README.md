@@ -86,6 +86,20 @@ abenext_server/
   licenses/workspace/ Abenext Server workspace
 ```
 
+## Abenext Control (the staff dashboard)
+
+**Desk → Abenext Control**, for System Managers only.
+
+- **Today:** active licences, licences ending in the next 14 days, licences on hold, payment notices waiting to be confirmed, unpaid invoices, and new customers in the last 30 days. Click a card to open its list.
+- **Go to:** Studio Customers, Studio Templates and the Studio console; licences, payment notices, customers, invoices, products, Portal Settings, website content, the Help Center and the Error Log.
+- The Studio shortcuts go through `/studio-admin` on abenext.com. It sends staff on to the console address set in **Abenext Portal Settings**, so the shortcuts keep working if that address changes.
+
+To install or update it without `bench migrate`:
+
+```bash
+bench --site abenext.com execute abenext_server.install_control.run
+```
+
 ## Licensing v2: Connect, Engage, CRM and Studio
 
 One complete application, one licence, one customer site. Contract: `abenext-platform`

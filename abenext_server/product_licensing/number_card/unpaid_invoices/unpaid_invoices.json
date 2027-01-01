@@ -1,0 +1,21 @@
+{
+ "color": "#DC2626",
+ "creation": "2027-01-01 17:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Sales Invoice",
+ "dynamic_filters_json": "[]",
+ "filters_json": "[[\"Sales Invoice\", \"docstatus\", \"=\", 1, false], [\"Sales Invoice\", \"outstanding_amount\", \">\", 0, false]]",
+ "function": "Count",
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Unpaid Invoices",
+ "modified": "2027-01-01 17:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Product Licensing",
+ "name": "Unpaid Invoices",
+ "owner": "Administrator",
+ "show_percentage_stats": 1,
+ "stats_time_interval": "Monthly",
+ "type": "Document Type"
+}
