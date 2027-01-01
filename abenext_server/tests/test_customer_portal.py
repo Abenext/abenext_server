@@ -4,6 +4,8 @@
 Real ERPNext Subscriptions, Sales Invoices and Payment Entries; portal calls run as website users.
 """
 
+import re
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, getdate, nowdate
@@ -514,6 +516,54 @@ class TestAbuseAndDuplicates(PortalCase):
 		self.assertTrue(frappe.local.response.filecontent.startswith(b"%PDF"))
 		with self.assertRaises(frappe.PermissionError):
 			self.as_user(self.b, portal.invoice_pdf, out["invoice"])
+
+	def test_invoice_pdf_money(self):
+		from abenext_server.customer_portal.invoice_pdf import money
+
+		self.assertEqual(
+			[
+				money(25000, "PKR"),
+				money(0.5, "PKR"),
+				money(-500, "PKR"),
+				money(33.33, "USD"),
+				money(35, "USD"),
+			],
+			["PKR 25,000", "PKR 0.50", "-PKR 500", "USD 33.33", "USD 35.00"],
+		)
+
+	def test_invoice_pdf_shows_what_a_customer_needs(self):
+		from abenext_server.customer_portal import invoice_pdf as design
+
+		def page_of(invoice):
+			body = design.html(invoice).split("</head>")[1]
+			return re.sub(r'base64,[^"]+', "", body)  # without the embedded logo
+
+		self.account(self.a)
+		frappe.db.set_single_value(
+			"Abenext Portal Settings", "bank_instructions_pkr", "Bank: <b>Example</b> & Sons"
+		)
+		name = self.as_user(self.a, portal.subscribe, plan=PLAN, billing_period="month")["invoice"]
+		frappe.set_user("Administrator")
+		page = page_of(name)
+		for wanted in (
+			name,
+			"Unpaid",
+			"Studio Business · Monthly",
+			"PKR 9,000",
+			"Billing period",
+			"Pay by bank transfer",
+		):
+			self.assertIn(wanted, page)
+		self.assertIn("Bank: &lt;b&gt;Example&lt;/b&gt; &amp; Sons", page)  # shown as typed, never as HTML
+		for internal in ("Cost Center", "UOM", "Distributed", "Delivery Note"):
+			self.assertNotIn(internal, page)
+
+		frappe.db.set_value("Sales Invoice", name, "due_date", add_days(nowdate(), -1))
+		self.assertIn("Overdue", page_of(name))
+		frappe.db.set_value("Sales Invoice", name, "outstanding_amount", 0)
+		page = page_of(name)
+		self.assertIn("This invoice is settled", page)
+		self.assertNotIn("Pay by bank transfer", page)
 
 
 class TestStaffGuard(PortalCase):
