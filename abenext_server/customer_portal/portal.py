@@ -441,6 +441,8 @@ def _studio_websites(lic):
 		"site_limit": limit or None,
 		"sites_used": len(licensing.websites(lic)),
 		"studio_console": console if console.startswith("https://") else None,
+		# One login (Studio R109): the button signs the customer straight in to the console.
+		"studio_handoff": bool(console.startswith("https://") and len(frappe.conf.get("studio_handoff_secret") or "") >= 32),
 	}
 
 
@@ -983,6 +985,49 @@ def get_activation_code(licence, site_domain=None):
 			).format(lic.site_domain, SITE_MOVE_DAYS)
 		)
 	return _code(lic, site)
+
+
+@frappe.whitelist(methods=["POST"])
+def open_studio_console(licence):
+	"""One login (Studio R109): a signed ticket that lets the Studio console sign this customer in, and make their
+	account and activate the licence the first time. Good for five minutes, once."""
+	import base64
+	import hashlib
+	import hmac
+	import json
+	import secrets
+	import time
+	from urllib.parse import quote, urlsplit
+
+	lic, customer = _own_licence(licence)
+	if not _studio_account(lic):
+		_fail(_("This licence isn't for the Studio console."))
+	secret = frappe.conf.get("studio_handoff_secret") or ""
+	console = (settings().get("studio_console_url") or "").strip()
+	if len(secret) < 32 or not console.startswith("https://"):
+		_fail(_("The Studio console isn't connected to your account yet. Contact us."))
+	code = None
+	if not lic.installation_id:
+		state, _reason, _t, _g = licensing.compute_state(lic)
+		if state == "read_only" or lic.status != "Active":
+			_fail(_("This licence isn't active. Pay the open invoice to activate it."))
+		code = _code(lic, None)["code"]
+	user = frappe.session.user
+	payload = {
+		"v": 1,
+		"licence": lic.name,
+		"email": user,
+		"name": frappe.utils.get_fullname(user),
+		"company": frappe.db.get_value("Customer", customer, "customer_name") or "",
+		"exp": int(time.time()) + 300,
+		"nonce": secrets.token_urlsafe(16),
+	}
+	if code:
+		payload["code"] = code
+	raw = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode()).decode().rstrip("=")
+	ticket = raw + "." + hmac.new(secret.encode(), raw.encode(), hashlib.sha256).hexdigest()
+	parts = urlsplit(console)
+	return {"redirect": f"https://{parts.netloc}/api/method/abenext_studio.api.account_login.from_abenext?t={quote(ticket)}"}
 
 
 def _studio_account(lic):
