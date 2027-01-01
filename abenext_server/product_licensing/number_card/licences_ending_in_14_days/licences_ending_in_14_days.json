@@ -1,0 +1,21 @@
+{
+ "color": "#F59E0B",
+ "creation": "2027-01-01 17:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Abenext Product Licence",
+ "dynamic_filters_json": "[[\"Abenext Product Licence\", \"paid_through\", \"between\", \"[frappe.datetime.nowdate(), frappe.datetime.add_days(frappe.datetime.nowdate(), 14)]\"]]",
+ "filters_json": "[[\"Abenext Product Licence\", \"status\", \"=\", \"Active\", false]]",
+ "function": "Count",
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Licences Ending in 14 Days",
+ "modified": "2027-01-01 17:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Product Licensing",
+ "name": "Licences Ending in 14 Days",
+ "owner": "Administrator",
+ "show_percentage_stats": 1,
+ "stats_time_interval": "Monthly",
+ "type": "Document Type"
+}

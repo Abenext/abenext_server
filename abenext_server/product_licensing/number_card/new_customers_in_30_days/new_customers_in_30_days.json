@@ -1,0 +1,21 @@
+{
+ "color": "#2563EB",
+ "creation": "2027-01-01 17:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Customer",
+ "dynamic_filters_json": "[[\"Customer\", \"creation\", \">=\", \"frappe.datetime.add_days(frappe.datetime.nowdate(), -30)\"]]",
+ "filters_json": "[]",
+ "function": "Count",
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "New Customers in 30 Days",
+ "modified": "2027-01-01 17:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Product Licensing",
+ "name": "New Customers in 30 Days",
+ "owner": "Administrator",
+ "show_percentage_stats": 1,
+ "stats_time_interval": "Monthly",
+ "type": "Document Type"
+}

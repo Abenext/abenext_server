@@ -1,0 +1,21 @@
+{
+ "color": "#F2115C",
+ "creation": "2027-01-01 17:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Abenext Payment Notice",
+ "dynamic_filters_json": "[]",
+ "filters_json": "[[\"Abenext Payment Notice\", \"status\", \"=\", \"Submitted\", false]]",
+ "function": "Count",
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Payment Notices to Confirm",
+ "modified": "2027-01-01 17:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Product Licensing",
+ "name": "Payment Notices to Confirm",
+ "owner": "Administrator",
+ "show_percentage_stats": 1,
+ "stats_time_interval": "Monthly",
+ "type": "Document Type"
+}

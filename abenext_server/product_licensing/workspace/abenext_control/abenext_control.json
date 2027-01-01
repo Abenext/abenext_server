@@ -1,0 +1,175 @@
+{
+ "charts": [],
+ "content": "[{\"id\": \"h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Today</b></span>\", \"col\": 12}}, {\"id\": \"n0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Active Licences\", \"col\": 4}}, {\"id\": \"n1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Licences Ending in 14 Days\", \"col\": 4}}, {\"id\": \"n2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Licences on Hold\", \"col\": 4}}, {\"id\": \"n3\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Payment Notices to Confirm\", \"col\": 4}}, {\"id\": \"n4\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Unpaid Invoices\", \"col\": 4}}, {\"id\": \"n5\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"New Customers in 30 Days\", \"col\": 4}}, {\"id\": \"sp1\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"h2\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Go to</b></span>\", \"col\": 12}}, {\"id\": \"s0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Studio Customers\", \"col\": 3}}, {\"id\": \"s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Studio Templates\", \"col\": 3}}, {\"id\": \"s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Studio Console\", \"col\": 3}}, {\"id\": \"s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Licences\", \"col\": 3}}, {\"id\": \"s4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payment Notices\", \"col\": 3}}, {\"id\": \"s5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Customers\", \"col\": 3}}, {\"id\": \"s6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Sales Invoices\", \"col\": 3}}, {\"id\": \"s7\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Products and Plans\", \"col\": 3}}, {\"id\": \"s8\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Portal Settings\", \"col\": 3}}, {\"id\": \"s9\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Website Content\", \"col\": 3}}, {\"id\": \"s10\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Help Center\", \"col\": 3}}, {\"id\": \"s11\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Error Log\", \"col\": 3}}]",
+ "creation": "2027-01-01 17:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "dashboard",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Abenext Control",
+ "links": [],
+ "modified": "2027-01-01 17:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Product Licensing",
+ "name": "Abenext Control",
+ "number_cards": [
+  {
+   "doctype": "Workspace Number Card",
+   "idx": 1,
+   "label": "Active Licences",
+   "number_card_name": "Active Licences"
+  },
+  {
+   "doctype": "Workspace Number Card",
+   "idx": 2,
+   "label": "Licences Ending in 14 Days",
+   "number_card_name": "Licences Ending in 14 Days"
+  },
+  {
+   "doctype": "Workspace Number Card",
+   "idx": 3,
+   "label": "Licences on Hold",
+   "number_card_name": "Licences on Hold"
+  },
+  {
+   "doctype": "Workspace Number Card",
+   "idx": 4,
+   "label": "Payment Notices to Confirm",
+   "number_card_name": "Payment Notices to Confirm"
+  },
+  {
+   "doctype": "Workspace Number Card",
+   "idx": 5,
+   "label": "Unpaid Invoices",
+   "number_card_name": "Unpaid Invoices"
+  },
+  {
+   "doctype": "Workspace Number Card",
+   "idx": 6,
+   "label": "New Customers in 30 Days",
+   "number_card_name": "New Customers in 30 Days"
+  }
+ ],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "System Manager"
+  }
+ ],
+ "sequence_id": 0.5,
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "doctype": "Workspace Shortcut",
+   "idx": 1,
+   "label": "Studio Customers",
+   "type": "URL",
+   "url": "/studio-admin?to=customers"
+  },
+  {
+   "color": "Grey",
+   "doctype": "Workspace Shortcut",
+   "idx": 2,
+   "label": "Studio Templates",
+   "type": "URL",
+   "url": "/studio-admin?to=templates"
+  },
+  {
+   "color": "Grey",
+   "doctype": "Workspace Shortcut",
+   "idx": 3,
+   "label": "Studio Console",
+   "type": "URL",
+   "url": "/studio-admin"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "doctype": "Workspace Shortcut",
+   "idx": 4,
+   "label": "Licences",
+   "link_to": "Abenext Product Licence",
+   "type": "DocType"
+  },
+  {
+   "color": "Pink",
+   "doc_view": "List",
+   "doctype": "Workspace Shortcut",
+   "idx": 5,
+   "label": "Payment Notices",
+   "link_to": "Abenext Payment Notice",
+   "stats_filter": "[[\"Abenext Payment Notice\", \"status\", \"=\", \"Submitted\", false]]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "doctype": "Workspace Shortcut",
+   "idx": 6,
+   "label": "Customers",
+   "link_to": "Customer",
+   "type": "DocType"
+  },
+  {
+   "color": "Red",
+   "doc_view": "List",
+   "doctype": "Workspace Shortcut",
+   "idx": 7,
+   "label": "Sales Invoices",
+   "link_to": "Sales Invoice",
+   "stats_filter": "[[\"Sales Invoice\", \"outstanding_amount\", \">\", 0, false], [\"Sales Invoice\", \"docstatus\", \"=\", 1, false]]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "doctype": "Workspace Shortcut",
+   "idx": 8,
+   "label": "Products and Plans",
+   "link_to": "Abenext Product",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "doctype": "Workspace Shortcut",
+   "idx": 9,
+   "label": "Portal Settings",
+   "link_to": "Abenext Portal Settings",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doctype": "Workspace Shortcut",
+   "idx": 10,
+   "label": "Website Content",
+   "type": "URL",
+   "url": "/app/abenext-website"
+  },
+  {
+   "color": "Grey",
+   "doctype": "Workspace Shortcut",
+   "idx": 11,
+   "label": "Help Center",
+   "type": "URL",
+   "url": "/help"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "doctype": "Workspace Shortcut",
+   "idx": 12,
+   "label": "Error Log",
+   "link_to": "Error Log",
+   "type": "DocType"
+  }
+ ],
+ "title": "Abenext Control"
+}
