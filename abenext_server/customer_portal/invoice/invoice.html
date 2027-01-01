@@ -1,0 +1,124 @@
+{#- The invoice PDF of the customer portal. wkhtmltopdf renders it with an old browser engine: tables only, no flex,
+    grid or CSS variables. Colours are Abenext's (docs/abenext-brand in abenext_website). Every value is escaped. -#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ _("Invoice") }} {{ invoice|e }}</title>
+<style>
+{% for family, data in fonts.items() -%}
+@font-face { font-family: "{{ family }}"; src: url("data:font/ttf;base64,{{ data }}"); }
+{% endfor -%}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #ffffff; }
+body { color: #000b20; font: 13px/20px "abx-text", "Helvetica Neue", Arial, sans-serif; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 0; text-align: left; vertical-align: top; font-weight: normal; }
+p { margin: 0; }
+b, .strong { font-family: "abx-strong", "Helvetica Neue", Arial, sans-serif; font-weight: normal; }
+.end { text-align: right; }
+.muted { color: #526178; }
+.label { color: #526178; font-size: 12px; line-height: 18px; }
+.keep { page-break-inside: avoid; }
+.logo { width: 170px; height: auto; display: block; }
+h1 { margin: 0; font: normal 30px/36px "abx-head", "Helvetica Neue", Arial, sans-serif; letter-spacing: -0.6px; }
+.rule { height: 3px; margin: 22px 0 26px; background: #f2115c; }
+.pill { display: inline-block; margin-top: 8px; padding: 3px 12px; border-radius: 12px; font: normal 12px/18px "abx-strong", Arial, sans-serif; }
+.pill-paid { background: #e7f6ee; color: #16794b; }
+.pill-unpaid { background: #f5f7fa; color: #33445f; border: 1px solid #e2e8f0; }
+.pill-overdue { background: #fff3d6; color: #925400; }
+.parties td { width: 50%; padding-right: 24px; }
+.parties .strong { font-size: 15px; line-height: 22px; }
+.facts { margin-top: 26px; background: #f5f7fa; }
+.facts td { padding: 14px 18px; }
+.lines { margin-top: 28px; table-layout: fixed; }
+.lines th { padding: 0 10px 10px; border-bottom: 2px solid #000b20; color: #526178; font: normal 12px/18px "abx-strong", Arial, sans-serif; }
+.lines td { padding: 14px 10px; border-bottom: 1px solid #e2e8f0; word-wrap: break-word; }
+.lines tr { page-break-inside: avoid; }
+.lines thead { display: table-header-group; }
+.lines th:first-child, .lines td:first-child { padding-left: 0; }
+.lines th:last-child, .lines td:last-child { padding-right: 0; }
+.lines .end { white-space: nowrap; }
+.totals { width: 52%; margin: 14px 0 0 48%; }
+.totals td { padding: 5px 0; }
+.totals .end { white-space: nowrap; }
+.totals .sum td { padding-top: 10px; border-top: 1px solid #e2e8f0; }
+.totals .pay td { padding: 12px 14px; background: #fde7ef; font: normal 17px/24px "abx-head", Arial, sans-serif; }
+.bank { margin-top: 34px; padding: 16px 20px; border: 1px solid #e2e8f0; border-left: 4px solid #f2115c; }
+.bank h2 { margin: 0 0 6px; font: normal 16px/22px "abx-head", Arial, sans-serif; }
+.bank div { white-space: pre-line; word-wrap: break-word; }
+.bank p { margin-top: 10px; }
+.foot { margin-top: 34px; padding-top: 12px; border-top: 1px solid #e2e8f0; color: #526178; font-size: 12px; line-height: 18px; }
+</style>
+</head>
+<body>
+<table>
+	<tr>
+		<td><img class="logo" src="data:image/png;base64,{{ logo }}" alt="Abenext"></td>
+		<td class="end"><h1>{{ _("Invoice") }}</h1><p class="strong">{{ invoice|e }}</p><span class="pill pill-{{ status }}">{{ status_label }}</span></td>
+	</tr>
+</table>
+<div class="rule"></div>
+
+<table class="parties">
+	<tr>
+		<td>
+			<p class="label">{{ _("From") }}</p>
+			<p class="strong">{{ company|e }}</p>
+			{% for line in company_address + company_contact %}<p class="muted">{{ line|e }}</p>{% endfor %}
+			{% if company_tax_id %}<p class="muted">{{ _("Tax ID") }}: {{ company_tax_id|e }}</p>{% endif %}
+		</td>
+		<td>
+			<p class="label">{{ _("Billed to") }}</p>
+			<p class="strong">{{ customer|e }}</p>
+			{% for line in customer_address %}<p class="muted">{{ line|e }}</p>{% endfor %}
+			{% if customer_tax_id %}<p class="muted">{{ _("Tax ID") }}: {{ customer_tax_id|e }}</p>{% endif %}
+		</td>
+	</tr>
+</table>
+
+<table class="facts">
+	<tr>
+		<td><p class="label">{{ _("Invoice date") }}</p><p class="strong">{{ date }}</p></td>
+		{% if due %}<td><p class="label">{{ _("Due date") }}</p><p class="strong">{{ due }}</p></td>{% endif %}
+		{% if period %}<td><p class="label">{{ _("Billing period") }}</p><p class="strong">{{ period }}</p></td>{% endif %}
+	</tr>
+</table>
+
+<table class="lines">
+	<thead><tr><th style="width: 46%">{{ _("Item") }}</th><th class="end" style="width: 10%">{{ _("Qty") }}</th><th class="end" style="width: 22%">{{ _("Price") }}</th><th class="end" style="width: 22%">{{ _("Amount") }}</th></tr></thead>
+	<tbody>
+	{% for it in items %}
+	<tr>
+		<td><p class="strong">{{ it.name|e }}</p>{% if it.text %}<p class="muted">{{ it.text|e }}</p>{% endif %}</td>
+		<td class="end">{{ it.qty }}</td>
+		<td class="end">{{ it.rate }}</td>
+		<td class="end">{{ it.amount }}</td>
+	</tr>
+	{% endfor %}
+	</tbody>
+</table>
+
+<div class="keep">
+<table class="totals">
+	{% for label, value in totals %}<tr><td class="muted">{{ label|e }}</td><td class="end">{{ value }}</td></tr>{% endfor %}
+	<tr class="sum"><td class="strong">{{ _("Total") }}</td><td class="end strong">{{ total }}</td></tr>
+	{% if settled %}<tr><td class="muted">{{ _("Paid or credited") }}</td><td class="end">{{ settled }}</td></tr>{% endif %}
+	<tr class="pay"><td>{{ _("To pay") }}</td><td class="end">{{ to_pay }}</td></tr>
+</table>
+</div>
+
+{% if bank %}
+<div class="bank keep">
+	<h2>{{ _("Pay by bank transfer") }}</h2>
+	<div>{{ bank|e }}</div>
+	<p>{{ _("Payment reference") }}: <b>{{ invoice|e }}</b></p>
+	<p class="muted">{{ _("After the transfer, open this invoice in your account at abenext.com/portal and send us the payment details.") }}</p>
+</div>
+{% elif status == "paid" %}
+<div class="bank keep"><h2>{{ _("Thank you") }}</h2><p>{{ _("This invoice is settled. Nothing is left to pay.") }}</p></div>
+{% endif %}
+
+<p class="foot">{{ company|e }} · {{ _("Questions about this invoice?") }} abenext.com/contact</p>
+</body>
+</html>

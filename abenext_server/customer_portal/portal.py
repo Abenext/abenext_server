@@ -540,15 +540,15 @@ def invoice_context(name):
 
 @frappe.whitelist(methods=["GET"])
 def invoice_pdf(name):
-	"""The customer's own invoice as a PDF. ERPNext's print view needs Desk print permission, which customers
-	don't have, so ownership is checked here and the standard print format is rendered as the system."""
+	"""The customer's own invoice as a PDF, in Abenext's design (invoice_pdf.py). Customers have no Desk permission
+	on invoices, so ownership is checked here and the page is made as the system."""
 	inv, _customer = _own_invoice(name)
-	from frappe.utils.pdf import get_pdf
+	from abenext_server.customer_portal import invoice_pdf as design
 
 	with _as_system():
-		html = frappe.get_print("Sales Invoice", inv.name)
+		pdf = design.pdf(inv.name)
 	frappe.local.response.filename = f"{inv.name}.pdf"
-	frappe.local.response.filecontent = get_pdf(html)
+	frappe.local.response.filecontent = pdf
 	frappe.local.response.type = "pdf"
 
 
